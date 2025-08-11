@@ -1,0 +1,271 @@
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>WPlacidoso.xet</title>
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; }
+        #map { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
+        #ws-status { position: absolute; top: 10px; left: 10px; z-index: 1000; background: rgba(255,255,255,0.8); padding: 6px 12px; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <div id="ws-status"></div>
+    <div id="map"></div>
+    <div id="controls" style="position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:1001;background:rgba(255,255,255,0.95);padding:16px 24px;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,0.12);">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <label style="margin-bottom:8px;">Cor:
+                <select id="color-picker">
+                    <option value="#ff69b4" style="background:#ff69b4;color:#fff">🩷 Pink XET</option>
+                    <option value="#00ffff" style="background:#00ffff;color:#000">💙 Ciano XET</option>
+                    <option value="transparent" style="background: repeating-linear-gradient(45deg, #ccc 0 8px, #fff 8px 16px); color:#000">⬜️ Transparente</option>
+                    <option value="#ff0000" style="background:#ff0000;color:#fff">🟥 Vermelho</option>
+                    <option value="#00ff00" style="background:#00ff00;color:#000">🟩 Verde</option>
+                    <option value="#0000ff" style="background:#0000ff;color:#fff">🟦 Azul</option>
+                    <option value="#ffff00" style="background:#ffff00;color:#000">🟨 Amarelo</option>
+                    <option value="#ff00ff" style="background:#ff00ff;color:#fff">🟪 Magenta</option>
+                    <option value="#ffffff" style="background:#fff;color:#000">⬜️ Branco</option>
+                    <option value="#000000" style="background:#000;color:#fff">⬛️ Preto</option>
+                    <option value="#ffa500" style="background:#ffa500;color:#000">🟧 Laranja</option>
+                    <option value="#800080" style="background:#800080;color:#fff">🟪 Roxo</option>
+                    <option value="#008000" style="background:#008000;color:#fff">🟩 Verde escuro</option>
+                    <option value="#808000" style="background:#808000;color:#fff">🟫 Oliva</option>
+                    <option value="#800000" style="background:#800000;color:#fff">🟥 Bordô</option>
+                    <option value="#008080" style="background:#008080;color:#fff">🟦 Verde água</option>
+                    <option value="#c0c0c0" style="background:#c0c0c0;color:#000">⬜️ Cinza claro</option>
+                    <option value="#808080" style="background:#808080;color:#fff">⬛️ Cinza</option>
+                    <option value="#a52a2a" style="background:#a52a2a;color:#fff">🟫 Marrom</option>
+                    <option value="#ffd700" style="background:#ffd700;color:#000">🟨 Ouro</option>
+                    <option value="#4b0082" style="background:#4b0082;color:#fff">🟪 Indigo</option>
+                    <option value="#f0e68c" style="background:#f0e68c;color:#000">🟨 Khaki</option>
+                </select>
+                <span style="margin-left:12px;">Custom color:</span>
+                <input type="color" id="custom-color" value="#ff69b4" style="margin-left:4px;">
+            </label>
+            <button id="confirm-btn" style="margin-top:8px;">Pintar</button>
+        </div>
+    </div>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // ESC key clears selection
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                previewSquares.forEach(sq => map.removeLayer(sq));
+                previewSquares = [];
+                selectedCells = [];
+            }
+            if (e.code === 'Space') {
+                spaceSelecting = true;
+            }
+        });
+        document.addEventListener('keyup', function(e) {
+            if (e.code === 'Space') {
+                spaceSelecting = false;
+            }
+        });
+        const ws_scheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const ws = new WebSocket(ws_scheme + '://' + window.location.host + '/ws/draw/');
+        const status = document.getElementById('ws-status');
+
+        ws.onopen = function() {
+            status.textContent = 'WebSocket conectado!';
+            status.style.color = 'green';
+        };
+        ws.onclose = function() {
+            status.textContent = 'WebSocket desconectado.';
+            status.style.color = 'red';
+        };
+        ws.onerror = function() {
+            status.textContent = 'WebSocket erro!';
+            status.style.color = 'orange';
+        };
+
+        // Leaflet map
+        const map = L.map('map').setView([0, 0], 2);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // GRID CONFIG
+        const maxZoom = map.getMaxZoom();
+        const gridZoom = maxZoom - 5;
+        const gridSizeMeters = 20;
+
+        let selectedCells = [];
+        let previewSquares = [];
+        let selecting = false;
+        let spaceSelecting = false;
+
+        function snapToGrid(latlng) {
+            // Snap lat/lng to grid cell center
+            const delta = gridSizeMeters / 111000;
+            const snappedLat = Math.round(latlng.lat / delta) * delta;
+            const snappedLng = Math.round(latlng.lng / delta) * delta;
+            return {lat: snappedLat, lng: snappedLng};
+        }
+
+        map.on('mousedown', function(e) {
+            const currentZoom = map.getZoom();
+            if (currentZoom < maxZoom - 10) return;
+            selecting = true;
+            addPreviewCell(e.latlng);
+        });
+        map.on('mousemove', function(e) {
+            const currentZoom = map.getZoom();
+            if (currentZoom < maxZoom - 10) return;
+            if (spaceSelecting) {
+                addPreviewCell(e.latlng);
+            } else if (selecting) {
+                addPreviewCell(e.latlng);
+            }
+        });
+        map.on('mouseup', function(e) {
+            selecting = false;
+        });
+
+        function getSelectedColor() {
+            const picker = document.getElementById('color-picker');
+            if (picker.value === 'transparent') {
+                return 'transparent';
+            }
+            const custom = document.getElementById('custom-color').value;
+            // If custom color is selected, use it
+            if (picker.selectedIndex === picker.options.length-1) {
+                return custom;
+            }
+            return picker.value;
+        }
+
+        function addPreviewCell(latlng) {
+            const cell = snapToGrid(latlng);
+            // Prevent duplicate selection
+            if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
+            selectedCells.push(cell);
+            const color = getSelectedColor();
+            let square;
+            if (color === 'transparent') {
+                // Transparent preview: just show a faint border
+                square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                    color: '#ccc',
+                    weight: 1,
+                    fillOpacity: 0,
+                    opacity: 0.5,
+                    interactive: false,
+                    dashArray: '2,2'
+                });
+            } else {
+                square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                    color: color,
+                    weight: 1,
+                    fillOpacity: 0.5,
+                    opacity: 0.7,
+                    interactive: false,
+                    dashArray: '2,2'
+                });
+            }
+            if (square) {
+                square.addTo(map);
+                previewSquares.push(square);
+            }
+        }
+
+        document.getElementById('confirm-btn').onclick = function() {
+            const color = getSelectedColor();
+            selectedCells.forEach(cell => {
+                if (color === 'transparent') {
+                    // Remove pixel if exists
+                    removeDrawnSquare(cell);
+                    sendDraw(cell, color);
+                } else {
+                    sendDraw(cell, color);
+                }
+            });
+            // Remove preview
+            previewSquares.forEach(sq => map.removeLayer(sq));
+            previewSquares = [];
+            selectedCells = [];
+        };
+
+        function removeDrawnSquare(cell) {
+            for (let i = drawnSquares.length-1; i >= 0; i--) {
+                const obj = drawnSquares[i];
+                const bounds = obj.layer.getBounds();
+                const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
+                if (Math.abs(center[0]-cell.lat)<0.0000001 && Math.abs(center[1]-cell.lng)<0.0000001) {
+                    map.removeLayer(obj.layer);
+                    drawnSquares.splice(i,1);
+                }
+            }
+        }
+
+        function sendDraw(latlng, color) {
+            ws.send(JSON.stringify({ lat: latlng.lat, lng: latlng.lng, color: color }));
+        }
+
+        // Store drawn squares to control their visibility and size
+        const drawnSquares = [];
+        ws.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            if (data.lat && data.lng) {
+                const maxZoom = map.getMaxZoom();
+                const minVisibleZoom = maxZoom - 5;
+                const size = 20;
+                // Prevent overlay: check if pixel already exists
+                for (let i = drawnSquares.length-1; i >= 0; i--) {
+                    const obj = drawnSquares[i];
+                    const bounds = obj.layer.getBounds();
+                    const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
+                    if (Math.abs(center[0]-data.lat)<0.0000001 && Math.abs(center[1]-data.lng)<0.0000001) {
+                        map.removeLayer(obj.layer);
+                        drawnSquares.splice(i,1);
+                    }
+                }
+            let square;
+            if (data.color === 'transparent') {
+                // Draw a transparent square (erased pixel)
+                square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
+                    color: '#ccc',
+                    weight: 0,
+                    fillOpacity: 0,
+                    opacity: 0,
+                    interactive: false
+                });
+            } else {
+                square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
+                    color: data.color,
+                    weight: 0,
+                    fillOpacity: 1,
+                    opacity: 1,
+                    interactive: false
+                });
+            }
+            square.addTo(map);
+            drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
+            updateSquareVisibility();
+            }
+        };
+
+        // Helper to get bounds for a square pixel
+        function getSquareBounds(lat, lng, sizeMeters) {
+            // Approximate conversion: 1 deg latitude ~ 111km
+            const delta = sizeMeters / 111000 / 2;
+            return [
+                [lat - delta, lng - delta],
+                [lat + delta, lng + delta]
+            ];
+        }
+
+        function updateSquareVisibility() {
+            const currentZoom = map.getZoom();
+            drawnSquares.forEach(obj => {
+                if (currentZoom >= obj.minZoom && currentZoom <= obj.maxZoom) {
+                    obj.layer.setStyle({ opacity: 1, fillOpacity: 1 });
+                } else {
+                    obj.layer.setStyle({ opacity: 0, fillOpacity: 0 });
+                }
+            });
+        }
+
+        map.on('zoomend', updateSquareVisibility);
+    </script>

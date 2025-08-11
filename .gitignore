@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.pdb
+*.egg-info/
+*.egg
+*.env
+.env
+venv/
+ENV/
+.env.*
+
+# Django
+*.log
+staticfiles/
+media/
+db.sqlite3
+
+# VSCode
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Railway/Render
+*.sqlite3
+
+# Misc
+*.swp
+*.swo
+
+# Node
+node_modules/
+
+# Redis
+*.rdb
+
+# Other
+*.bak
+*.tmp
+
+# Migration files cache
+**/__pycache__/
