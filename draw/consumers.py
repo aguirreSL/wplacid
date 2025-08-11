@@ -1,12 +1,12 @@
 from channels.generic.websocket import AsyncWebsocketConsumer
 import json
 import os
-import aioredis
+import redis.asyncio as aioredis
 
 class DrawConsumer(AsyncWebsocketConsumer):
     async def get_redis(self):
         redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
-        return await aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+        return aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
     async def connect(self):
         print("[DrawConsumer] connect called")
         self.room_name = "canvas"
