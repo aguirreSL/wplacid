@@ -88,8 +88,8 @@
         }).addTo(map);
 
         // GRID CONFIG
-        const maxZoom = map.getMaxZoom();
-        const gridZoom = maxZoom - 5;
+    const maxZoom = map.getMaxZoom();
+    const gridZoom = maxZoom - 10;
         const gridSizeMeters = 20;
 
         let selectedCells = [];
@@ -209,7 +209,7 @@
             const data = JSON.parse(e.data);
             if (data.lat && data.lng) {
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 5;
+                const minVisibleZoom = maxZoom - 10;
                 const size = 20;
                 // Prevent overlay: check if pixel already exists
                 for (let i = drawnSquares.length-1; i >= 0; i--) {
