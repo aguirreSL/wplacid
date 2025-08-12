@@ -373,8 +373,8 @@
             if (data.pixels !== undefined) {
                 document.getElementById('pixel-count').textContent = data.pixels;
             }
-            // Exibe info do pixel
-            if (data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
+            // Exibe info do pixel apenas se menu Paint estiver fechado (consulta)
+            if (!colorMenuOpen && data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
                 showPixelInfoBox(data);
             }
         };
