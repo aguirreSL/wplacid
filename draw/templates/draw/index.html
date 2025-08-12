@@ -130,8 +130,8 @@
         });
         map.on('mousemove', function(e) {
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 10) return;
-            if (selecting) {
+            if (currentZoom < maxZoom - 11) return;
+            if (selecting || spaceSelecting) {
                 addPreviewCell(e.latlng);
             }
         });
