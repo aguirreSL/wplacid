@@ -220,13 +220,8 @@
             selectedCells = [];
             document.getElementById('color-menu').style.display = 'none';
             colorMenuOpen = false;
-            // Subtrai saldo definitivamente
-            if (initialPixelCount !== null) {
-                let saldo = initialPixelCount - selectedCells.length;
-                if (saldo < 0) saldo = 0;
-                document.getElementById('pixel-count').textContent = saldo;
-                initialPixelCount = null;
-            }
+            // NÃO restaura saldo ao confirmar pintura
+            initialPixelCount = null;
         };
 
         function removeDrawnSquare(cell) {
