@@ -9,6 +9,7 @@
     </style>
 </head>
 <body>
+    <div id="pixel-info-box" style="display:none;position:fixed;left:50%;top:32px;transform:translateX(-50%);z-index:1200;background:rgba(255,255,255,0.98);padding:18px 28px;border-radius:18px;box-shadow:0 2px 16px rgba(33,118,255,0.10);min-width:320px;max-width:90vw;font-size:1.1em;"></div>
     <div id="ws-status" style="position:fixed;right:16px;bottom:32px;z-index:1000;background:none;padding:0 6px;border-radius:6px;font-size:0.85em;color:green;pointer-events:none;box-shadow:none;">WebSocket status</div>
     {% if nickname %}
     <div style="position:fixed;top:10px;right:18px;z-index:1100;font-size:0.85em;color:#444;background:rgba(255,255,255,0.7);padding:3px 10px 7px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.07);pointer-events:none;min-width:120px;text-align:right;">
@@ -57,6 +58,42 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // Função para mostrar box de info do pixel
+        function showPixelInfoBox(info) {
+            const box = document.getElementById('pixel-info-box');
+            if (info.not_painted) {
+                box.innerHTML = `<b>Pixel:</b> ${info.lat}, ${info.lng}<br><span style='color:#888;'>Não pintado</span>`;
+            } else {
+                let colorDot = `<span style='display:inline-block;width:18px;height:18px;border-radius:50%;background:${info.color};border:1px solid #ccc;margin-right:8px;vertical-align:middle;'></span>`;
+                let author = info.author ? `<span style='color:#2176ff;font-weight:bold;'>${info.author}</span>` : '<span style="color:#888;">Desconhecido</span>';
+                box.innerHTML = `<b>Pixel:</b> ${info.lat}, ${info.lng}<br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
+            }
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 5000);
+        }
+
+        // Detecta clique no mapa para consultar pixel
+        map.on('click', function(e) {
+            const cell = snapToGrid(e.latlng);
+            if (window.ws) {
+                ws.send(JSON.stringify({ action: 'get_pixel_info', lat: cell.lat, lng: cell.lng }));
+            }
+        });
+
+        // Recebe info do pixel via WebSocket
+        if (window.ws) {
+            const oldOnMessage = ws.onmessage;
+            ws.onmessage = function(e) {
+                try {
+                    const data = JSON.parse(e.data);
+                    if (data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
+                        showPixelInfoBox(data);
+                        return;
+                    }
+                } catch (err) {}
+                if (oldOnMessage) oldOnMessage(e);
+            };
+        }
         // Atualiza pixels em tempo real via WebSocket
         function updatePixelCountRealtime() {
             if (window.ws) {

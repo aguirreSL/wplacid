@@ -43,6 +43,21 @@ class DrawConsumer(AsyncWebsocketConsumer):
             pixels = await redis.hget(user_key, "pixels")
             await self.send(text_data=json.dumps({"pixels": int(pixels) if pixels else 1000}))
             return
+        # Consulta informações de um pixel
+        if data.get("action") == "get_pixel_info":
+            lat = data.get("lat")
+            lng = data.get("lng")
+            if lat is None or lng is None:
+                await self.send(text_data=json.dumps({"error": "Coordenada inválida."}))
+                return
+            key = f"{lat},{lng}"
+            color = await redis.hget("pixel_grid", key)
+            author = await redis.hget(f"pixel_author", key)
+            if color:
+                await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "color": color, "author": author}))
+            else:
+                await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "not_painted": True}))
+            return
         # Lógica de pintura
         lat = data.get("lat")
         lng = data.get("lng")
@@ -89,8 +104,10 @@ class DrawConsumer(AsyncWebsocketConsumer):
         key = f"{lat},{lng}"
         if color == "transparent":
             await redis.hdel("pixel_grid", key)
+            await redis.hdel("pixel_author", key)
         else:
             await redis.hset("pixel_grid", key, color)
+            await redis.hset("pixel_author", key, nickname)
         # Consome 1 pixel
         await redis.hincrby(user_key, "pixels", -1)
         # Repassa para todos no grupo
