@@ -338,8 +338,12 @@
         // Detecta clique no mapa para consultar pixel
         map.on('click', function(e) {
             const cell = snapToGrid(e.latlng);
-            if (window.ws) {
-                ws.send(JSON.stringify({ action: 'get_pixel_info', lat: cell.lat, lng: cell.lng }));
+            // Só consulta info se menu fechado e zoom máximo
+            const currentZoom = map.getZoom();
+            if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 11) {
+                if (window.ws) {
+                    ws.send(JSON.stringify({ action: 'get_pixel_info', lat: cell.lat, lng: cell.lng }));
+                }
             }
         });
 
@@ -373,8 +377,8 @@
             if (data.pixels !== undefined) {
                 document.getElementById('pixel-count').textContent = data.pixels;
             }
-            // Exibe info do pixel apenas se menu Paint estiver fechado (consulta)
-            if (!colorMenuOpen && data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
+            // Exibe info do pixel apenas se menu Paint estiver fechado (consulta) e zoom máximo
+            if (!colorMenuOpen && map.getZoom() >= map.getMaxZoom() - 11 && data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
                 showPixelInfoBox(data);
             }
         };
