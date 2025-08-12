@@ -26,6 +26,11 @@ def delete_user(request):
 import os
 import hashlib
 import redis.asyncio as aioredis
+import os
+import hashlib
+import redis.asyncio as aioredis
+import asyncio
+from django.shortcuts import render, redirect
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 def get_redis():
