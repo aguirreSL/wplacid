@@ -2,6 +2,14 @@
 
 
 ## 12/08/2025
+- Seleção única com menu fechado, múltipla com menu aberto.
+- Pixels pintados aparecem sólidos no mapa após confirmação.
+- Handler do WebSocket consolidado: eventos de pintura processados corretamente no frontend.
+- Pop-up de informações do pixel só aparece ao clicar, com menu fechado e zoom máximo.
+- Preview colorido e transparente na seleção, cor correta.
+- Saldo de pixels atualizado corretamente após pintura e cancelamento.
+- Correção de overlays: quadrados pintados não são removidos indevidamente.
+- Usabilidade: pop-up não aparece ao pintar, apenas em consulta.
 
 - Mapa não aparecia: corrigido movendo toda a lógica dependente do objeto `map` para depois da inicialização do Leaflet.
 - Redirecionamento após login/cadastro: agora o usuário vai direto para o mapa, não para a tela de perfil.
