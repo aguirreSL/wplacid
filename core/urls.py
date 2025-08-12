@@ -23,4 +23,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.index),
     path('redis-test/', views.redis_test),
+    path('ok/', views.ok),
 ]
