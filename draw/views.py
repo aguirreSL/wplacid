@@ -1,4 +1,3 @@
-@csrf_exempt
 def admin_users(request):
     import asyncio
     async def get_users():
@@ -12,7 +11,6 @@ def admin_users(request):
         return users
     users = asyncio.run(get_users())
     return render(request, "draw/admin_users.html", {"users": users})
-@csrf_exempt
 def delete_user(request):
     if request.method == "POST":
         nickname = request.POST.get("nickname")
@@ -33,7 +31,6 @@ from django.utils.decorators import method_decorator
 def get_redis():
     redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
     return aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
-@csrf_exempt
 def register(request):
     if request.method == "POST":
         nickname = request.POST.get("nickname", "").strip()
@@ -56,7 +53,6 @@ def register(request):
             return render(request, "draw/profile.html", {"nickname": nickname, "success": "Conta criada com sucesso!"})
         return asyncio.run(check_and_create())
     return render(request, "draw/register.html")
-@csrf_exempt
 def login(request):
     if request.method == "POST":
         nickname = request.POST.get("nickname", "").strip()
@@ -79,7 +75,6 @@ def login(request):
             return render(request, "draw/profile.html", {"nickname": nickname, "success": "Login realizado com sucesso!"})
         return asyncio.run(check_and_login())
     return render(request, "draw/login.html")
-@csrf_exempt
 def profile(request):
     nickname = request.session.get("nickname")
     if not nickname:
