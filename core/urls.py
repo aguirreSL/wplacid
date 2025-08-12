@@ -22,4 +22,7 @@ from draw import views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.index),
+    path('register/', views.register),
+    path('login/', views.login),
+    path('profile/', views.profile),
 ]
