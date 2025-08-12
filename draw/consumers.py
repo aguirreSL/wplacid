@@ -17,8 +17,13 @@ class DrawConsumer(AsyncWebsocketConsumer):
         redis = await self.get_redis()
         grid = await redis.hgetall("pixel_grid")
         for key, color in grid.items():
-            lat, lng = key.split(",")
-            await self.send(text_data=json.dumps({"lat": float(lat), "lng": float(lng), "color": color}))
+            try:
+                lat, lng = key.split(",")
+                lat = float(lat)
+                lng = float(lng)
+            except (ValueError, TypeError):
+                continue
+            await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "color": color}))
 
     async def disconnect(self, close_code):
         print("[DrawConsumer] disconnect called")
@@ -38,23 +43,23 @@ class DrawConsumer(AsyncWebsocketConsumer):
             lng = float(lng)
         except (TypeError, ValueError):
             return
-            # Persistir no Redis
-            redis = await self.get_redis()
-            key = f"{lat},{lng}"
-            if color == "transparent":
-                await redis.hdel("pixel_grid", key)
-            else:
-                await redis.hset("pixel_grid", key, color)
-            # Repassa para todos no grupo
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    'type': 'draw_event',
-                    'lat': lat,
-                    'lng': lng,
-                    'color': color,
-                }
-            )
+        # Persistir no Redis
+        redis = await self.get_redis()
+        key = f"{lat},{lng}"
+        if color == "transparent":
+            await redis.hdel("pixel_grid", key)
+        else:
+            await redis.hset("pixel_grid", key, color)
+        # Repassa para todos no grupo
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'draw_event',
+                'lat': lat,
+                'lng': lng,
+                'color': color,
+            }
+        )
 
     async def draw_event(self, event):
         print(f"[DrawConsumer] draw_event called: {event}")
