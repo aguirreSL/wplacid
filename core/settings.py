@@ -1,3 +1,7 @@
+# Permite requisições CSRF do domínio Railway
+CSRF_TRUSTED_ORIGINS = [
+    'https://wplacid.up.railway.app'
+]
 """
 Django settings for core project.
 
