@@ -27,26 +27,34 @@ class DrawConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         print(f"[DrawConsumer] receive called: {text_data}")
         data = json.loads(text_data)
-        lat = data.get('lat')
-        lng = data.get('lng')
-        color = data.get('color', '#ff0000')
-        # Persistir no Redis
-        redis = await self.get_redis()
-        key = f"{lat},{lng}"
-        if color == "transparent":
-            await redis.hdel("pixel_grid", key)
-        else:
-            await redis.hset("pixel_grid", key, color)
-        # Repassa para todos no grupo
-        await self.channel_layer.group_send(
-            self.room_group_name,
-            {
-                'type': 'draw_event',
-                'lat': lat,
-                'lng': lng,
-                'color': color,
-            }
-        )
+            lat = data.get("lat")
+            lng = data.get("lng")
+            color = data.get("color", "#ff0000")
+            if lat is None or lng is None or color is None:
+                return
+            # Validação extra para lat/lng
+            try:
+                lat = float(lat)
+                lng = float(lng)
+            except (TypeError, ValueError):
+                return
+            # Persistir no Redis
+            redis = await self.get_redis()
+            key = f"{lat},{lng}"
+            if color == "transparent":
+                await redis.hdel("pixel_grid", key)
+            else:
+                await redis.hset("pixel_grid", key, color)
+            # Repassa para todos no grupo
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'draw_event',
+                    'lat': lat,
+                    'lng': lng,
+                    'color': color,
+                }
+            )
 
     async def draw_event(self, event):
         print(f"[DrawConsumer] draw_event called: {event}")
