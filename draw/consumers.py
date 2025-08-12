@@ -30,6 +30,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
     async def receive(self, text_data):
+        print("[DrawConsumer] receive called! Mensagem recebida pelo WebSocket.")
         print(f"[DrawConsumer] receive called: {text_data}")
         data = json.loads(text_data)
         nickname = self.scope["session"].get("nickname") if "session" in self.scope else None
