@@ -1,5 +1,6 @@
 # Atualizações
 
+
 ## 12/08/2025
 
 - O número de pixels disponíveis agora é atualizado em tempo real via WebSocket, sem precisar recarregar a página.
@@ -7,6 +8,7 @@
 - A lógica de recarga de pixels foi aprimorada: cada usuário recebe até 4 pixels por minuto (1 a cada 15 segundos), até atingir seu limite máximo.
 - O apelido e o número de pixels do usuário logado aparecem no canto superior direito do mapa.
 - Melhorias de layout e usabilidade no menu de cores e status do WebSocket.
+- Ao clicar em um pixel no mapa, aparece uma box com informações: cor e quem pintou (ou "não pintado" se estiver vazio), inspirado no wplace.
 
 # WPlacidoso.xet
 
