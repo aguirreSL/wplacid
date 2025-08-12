@@ -18,8 +18,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from draw import views
+from django.http import JsonResponse
+
+def health_check(request):
+    return JsonResponse({"status": "ok", "service": "wplacid"})
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('health/', health_check),
     path('', views.index),
 ]
