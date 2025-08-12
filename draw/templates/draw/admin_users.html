@@ -75,6 +75,7 @@
                 <tr>
                     <th>Apelido</th>
                     <th>Pixels</th>
+                    <th>Máx. Pixels</th>
                     <th>Ações</th>
                 </tr>
             </thead>
@@ -82,7 +83,20 @@
                 {% for user in users %}
                 <tr>
                     <td>{{ user.nickname }}</td>
-                    <td>{{ user.pixels }}</td>
+                    <td>
+                        <form method="post" action="/admin/users/" style="display:inline;">
+                            <input type="hidden" name="nickname" value="{{ user.nickname }}">
+                            <input type="number" name="pixels" value="{{ user.pixels }}" min="0" max="{{ user.max_pixels }}" style="width:60px;">
+                            <button class="btn" type="submit">Salvar</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" action="/admin/users/" style="display:inline;">
+                            <input type="hidden" name="nickname" value="{{ user.nickname }}">
+                            <input type="number" name="max_pixels" value="{{ user.max_pixels }}" min="1" max="10000" style="width:60px;">
+                            <button class="btn" type="submit">Salvar</button>
+                        </form>
+                    </td>
                     <td>
                         <form method="post" action="/admin/delete_user/" style="display:inline;">
                             <input type="hidden" name="nickname" value="{{ user.nickname }}">

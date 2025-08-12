@@ -1,3 +1,19 @@
+from django.http import JsonResponse
+
+# Endpoint para AJAX/WebSocket: retorna pixels do usuário logado
+@csrf_exempt
+def get_user_pixels(request):
+    nickname = request.session.get("nickname")
+    if not nickname:
+        return JsonResponse({"error": "Usuário não logado."}, status=401)
+    import asyncio
+    async def get_pixels():
+        r = await get_redis()
+        user_key = f"user:{nickname}"
+        pixels = await r.hget(user_key, "pixels")
+        return int(pixels) if pixels else 1000
+    pixels = asyncio.run(get_pixels())
+    return JsonResponse({"pixels": pixels})
 import os
 import hashlib
 import redis.asyncio as aioredis
@@ -8,6 +24,18 @@ from django.utils.decorators import method_decorator
 @csrf_exempt
 def admin_users(request):
     import asyncio
+    if request.method == "POST":
+        nickname = request.POST.get("nickname")
+        pixels = request.POST.get("pixels")
+        max_pixels = request.POST.get("max_pixels")
+        async def update():
+            r = await get_redis()
+            user_key = f"user:{nickname}"
+            if pixels is not None:
+                await r.hset(user_key, "pixels", int(pixels))
+            if max_pixels is not None:
+                await r.hset(user_key, "max_pixels", int(max_pixels))
+        asyncio.run(update())
     async def get_users():
         r = await get_redis()
         keys = await r.keys("user:*")
@@ -15,7 +43,8 @@ def admin_users(request):
         for key in keys:
             nickname = key.split(":",1)[1]
             pixels = await r.hget(key, "pixels")
-            users.append({"nickname": nickname, "pixels": pixels})
+            max_pixels = await r.hget(key, "max_pixels")
+            users.append({"nickname": nickname, "pixels": pixels, "max_pixels": max_pixels or 1000})
         return users
     users = asyncio.run(get_users())
     return render(request, "draw/admin_users.html", {"users": users})

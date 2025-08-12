@@ -57,6 +57,28 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // Atualiza pixels em tempo real via WebSocket
+        function updatePixelCountRealtime() {
+            if (window.ws) {
+                ws.onmessage = function(e) {
+                    try {
+                        const data = JSON.parse(e.data);
+                        if (data.pixels !== undefined) {
+                            document.getElementById('pixel-count').textContent = data.pixels;
+                        }
+                        // ...continua lógica de pixel e desenho...
+                        if (data.lat && data.lng) {
+                            // ...código existente para desenhar...
+                        }
+                    } catch (err) {}
+                };
+                // Solicita atualização de pixels a cada 5s
+                setInterval(function() {
+                    ws.send(JSON.stringify({ action: 'get_pixels' }));
+                }, 5000);
+            }
+        }
+        updatePixelCountRealtime();
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {

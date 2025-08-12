@@ -32,10 +32,21 @@ class DrawConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         print(f"[DrawConsumer] receive called: {text_data}")
         data = json.loads(text_data)
+        nickname = self.scope["session"].get("nickname") if "session" in self.scope else None
+        redis = await self.get_redis()
+        # Suporte para ação de consulta de pixels
+        if data.get("action") == "get_pixels":
+            if not nickname:
+                await self.send(text_data=json.dumps({"error": "Usuário não logado."}))
+                return
+            user_key = f"user:{nickname}"
+            pixels = await redis.hget(user_key, "pixels")
+            await self.send(text_data=json.dumps({"pixels": int(pixels) if pixels else 1000}))
+            return
+        # Lógica de pintura
         lat = data.get("lat")
         lng = data.get("lng")
         color = data.get("color", "#ff0000")
-        nickname = self.scope["session"].get("nickname") if "session" in self.scope else None
         if lat is None or lng is None or color is None or not nickname:
             return
         # Validação extra para lat/lng
@@ -44,13 +55,14 @@ class DrawConsumer(AsyncWebsocketConsumer):
             lng = float(lng)
         except (TypeError, ValueError):
             return
-        redis = await self.get_redis()
         # Lógica de pixels
         user_key = f"user:{nickname}"
         pixels = await redis.hget(user_key, "pixels")
+        max_pixels = await redis.hget(user_key, "max_pixels")
+        max_pixels = int(max_pixels) if max_pixels else 1000
         if pixels is None:
-            pixels = 1000
-            await redis.hset(user_key, "pixels", 1000)
+            pixels = max_pixels
+            await redis.hset(user_key, "pixels", max_pixels)
         else:
             pixels = int(pixels)
         # Recarga automática
@@ -62,11 +74,11 @@ class DrawConsumer(AsyncWebsocketConsumer):
         else:
             last_recharge = int(last_recharge)
         # Calcula pixels a recarregar
-        if pixels < 1000:
+        if pixels < max_pixels:
             elapsed = now - last_recharge
             recharge_count = min(4, elapsed // 15)
             if recharge_count > 0:
-                pixels = min(1000, pixels + recharge_count)
+                pixels = min(max_pixels, pixels + recharge_count)
                 await redis.hset(user_key, "pixels", pixels)
                 await redis.hset(user_key, "last_recharge", last_recharge + recharge_count * 15)
         # Só permite pintar se tiver pixels
