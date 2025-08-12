@@ -66,6 +66,22 @@
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
+        // Inicializa WebSocket global
+        const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
+        window.ws = ws;
+        ws.onopen = function() {
+            document.getElementById('ws-status').textContent = 'WebSocket conectado';
+            document.getElementById('ws-status').style.color = 'green';
+        };
+        ws.onclose = function() {
+            document.getElementById('ws-status').textContent = 'WebSocket desconectado';
+            document.getElementById('ws-status').style.color = 'red';
+        };
+        ws.onerror = function() {
+            document.getElementById('ws-status').textContent = 'WebSocket erro';
+            document.getElementById('ws-status').style.color = 'orange';
+        };
+
         // GRID CONFIG
         const maxZoom = map.getMaxZoom();
         const gridZoom = maxZoom - 10;
