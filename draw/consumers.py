@@ -58,17 +58,18 @@ class DrawConsumer(AsyncWebsocketConsumer):
             else:
                 await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "not_painted": True}))
             return
-        # Lógica de pintura
-        lat = data.get("lat")
-        lng = data.get("lng")
-        color = data.get("color", "#ff0000")
-        if lat is None or lng is None or color is None or not nickname:
-            return
-        # Validação extra para lat/lng
-        try:
-            lat = float(lat)
-            lng = float(lng)
-        except (TypeError, ValueError):
+        # Lógica de pintura múltipla
+        pixels_to_paint = []
+        if data.get("pixels") and isinstance(data["pixels"], list):
+            pixels_to_paint = data["pixels"]
+            color = data.get("color", "#ff0000")
+        else:
+            lat = data.get("lat")
+            lng = data.get("lng")
+            color = data.get("color", "#ff0000")
+            if lat is not None and lng is not None:
+                pixels_to_paint = [{"lat": lat, "lng": lng}]
+        if not pixels_to_paint or not color or not nickname:
             return
         # Lógica de pixels
         user_key = f"user:{nickname}"
@@ -96,30 +97,36 @@ class DrawConsumer(AsyncWebsocketConsumer):
                 pixels = min(max_pixels, pixels + recharge_count)
                 await redis.hset(user_key, "pixels", pixels)
                 await redis.hset(user_key, "last_recharge", last_recharge + recharge_count * 15)
-        # Só permite pintar se tiver pixels
-        if pixels <= 0:
+        # Só permite pintar se tiver pixels suficientes
+        if pixels < len(pixels_to_paint):
             await self.send(text_data=json.dumps({"error": "Sem pixels suficientes! Aguarde recarga."}))
             return
-        # Persistir no Redis
-        key = f"{lat},{lng}"
-        if color == "transparent":
-            await redis.hdel("pixel_grid", key)
-            await redis.hdel("pixel_author", key)
-        else:
-            await redis.hset("pixel_grid", key, color)
-            await redis.hset("pixel_author", key, nickname)
-        # Consome 1 pixel
-        await redis.hincrby(user_key, "pixels", -1)
-        # Repassa para todos no grupo
-        await self.channel_layer.group_send(
-            self.room_group_name,
-            {
-                'type': 'draw_event',
-                'lat': lat,
-                'lng': lng,
-                'color': color,
-            }
-        )
+        # Persistir no Redis e consumir saldo
+        for px in pixels_to_paint:
+            try:
+                lat = float(px["lat"])
+                lng = float(px["lng"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            key = f"{lat},{lng}"
+            if color == "transparent":
+                await redis.hdel("pixel_grid", key)
+                await redis.hdel("pixel_author", key)
+            else:
+                await redis.hset("pixel_grid", key, color)
+                await redis.hset("pixel_author", key, nickname)
+            # Repassa para todos no grupo
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'draw_event',
+                    'lat': lat,
+                    'lng': lng,
+                    'color': color,
+                }
+            )
+        # Consome saldo total
+        await redis.hincrby(user_key, "pixels", -len(pixels_to_paint))
 
     async def draw_event(self, event):
         print(f"[DrawConsumer] draw_event called: {event}")

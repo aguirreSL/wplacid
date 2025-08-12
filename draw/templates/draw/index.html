@@ -72,6 +72,7 @@
         const gridSizeMeters = 20;
 
         let selectedCells = [];
+    let initialPixelCount = null;
         let previewSquares = [];
         let selecting = false;
         let spaceSelecting = false;
@@ -88,12 +89,21 @@
         document.getElementById('paint-btn').onclick = function() {
             document.getElementById('color-menu').style.display = 'block';
             colorMenuOpen = true;
+            // Salva saldo inicial ao abrir menu
+            if (initialPixelCount === null) {
+                initialPixelCount = parseInt(document.getElementById('pixel-count').textContent);
+            }
         };
         document.getElementById('close-menu').onclick = function() {
             document.getElementById('color-menu').style.display = 'none';
             colorMenuOpen = false;
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
+            // Restaura saldo se cancelar
+            if (initialPixelCount !== null) {
+                document.getElementById('pixel-count').textContent = initialPixelCount;
+                initialPixelCount = null;
+            }
             selectedCells = [];
         };
 
@@ -124,26 +134,21 @@
             if (currentZoom < maxZoom - 10) return;
             // Seleção múltipla só se menu aberto e cor selecionada
             if (colorMenuOpen && selectedColor) {
-                if (spaceSelecting) {
-                    selecting = true;
-                    addPreviewCell(e.latlng, false); // preview colorido
-                } else {
-                    selecting = false;
-                    addPreviewCell(e.latlng, true); // primeiro pixel contorno azul
-                }
+                selecting = true;
+                addPreviewCell(e.latlng, false); // sempre preview colorido
             } else {
                 selecting = false;
                 previewSquares.forEach(sq => map.removeLayer(sq));
                 previewSquares = [];
                 selectedCells = [];
-                addPreviewCell(e.latlng, true);
+                addPreviewCell(e.latlng, false);
             }
         });
         map.on('mousemove', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 11) return;
             // Só arrasta se menu aberto, cor selecionada e espaço pressionado
-            if (colorMenuOpen && selectedColor && spaceSelecting) {
+            if (colorMenuOpen && selectedColor && (selecting || spaceSelecting)) {
                 addPreviewCell(e.latlng, false);
             }
         });
@@ -157,6 +162,12 @@
             if (colorMenuOpen && selectedColor) {
                 if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
                 selectedCells.push(cell);
+                // Atualiza saldo em tempo real
+                if (initialPixelCount !== null) {
+                    let saldo = initialPixelCount - selectedCells.length;
+                    if (saldo < 0) saldo = 0;
+                    document.getElementById('pixel-count').textContent = saldo;
+                }
             } else {
                 // Menu fechado: só 1 pixel
                 selectedCells = [cell];
@@ -164,28 +175,16 @@
                 previewSquares = [];
             }
             let square;
-            if (first) {
-                // Contorno azul para o primeiro pixel
-                square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
-                    color: '#2176ff',
-                    weight: 3,
-                    fillOpacity: 0.2,
-                    opacity: 1,
-                    interactive: false,
-                    dashArray: '6,4'
-                });
-            } else {
-                // Preview colorido/transparente para seleção múltipla
-                const color = getSelectedColor();
-                square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
-                    color: color,
-                    weight: 1,
-                    fillOpacity: 0.4,
-                    opacity: 0.7,
-                    interactive: false,
-                    dashArray: '2,2'
-                });
-            }
+            // Preview colorido/transparente para todos os pixels
+            const color = getSelectedColor();
+            square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                color: color,
+                weight: 2,
+                fillOpacity: 0.4,
+                opacity: 0.7,
+                interactive: false,
+                dashArray: '2,2'
+            });
             if (square) {
                 square.addTo(map);
                 previewSquares.push(square);
@@ -198,19 +197,20 @@
                 alert('Selecione pelo menos um quadradinho no mapa para pintar!');
                 return;
             }
-            selectedCells.forEach(cell => {
-                if (color === 'transparent') {
-                    removeDrawnSquare(cell);
-                    sendDraw(cell, color);
-                } else {
-                    sendDraw(cell, color);
-                }
-            });
+            // Envia todos os pixels juntos
+            ws.send(JSON.stringify({ pixels: selectedCells, color: color }));
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
             selectedCells = [];
             document.getElementById('color-menu').style.display = 'none';
             colorMenuOpen = false;
+            // Subtrai saldo definitivamente
+            if (initialPixelCount !== null) {
+                let saldo = initialPixelCount - selectedCells.length;
+                if (saldo < 0) saldo = 0;
+                document.getElementById('pixel-count').textContent = saldo;
+                initialPixelCount = null;
+            }
         };
 
         function removeDrawnSquare(cell) {

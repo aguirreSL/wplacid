@@ -9,8 +9,10 @@
 - Sessão e exibição do apelido/pixels: corrigido para mostrar corretamente após login/cadastro.
 - Box de informações do pixel: agora aparece corretamente ao clicar, mostrando cor e autor ou "não pintado".
 - Painel admin: edição de pixels e máximo de pixels funcionando.
-- Seleção de células no mapa sem precisar clicar em Paint.
-- Pintura funcional ao clicar em Confirmar pintura.
+- Seleção múltipla de pixels: segure espaço e arraste ou clique para selecionar vários quadrados antes de pintar.
+- Preview colorido: pixels selecionados aparecem com a cor escolhida e transparência, igual ao wplace.live.
+- Saldo de pixels dinâmico: ao selecionar, o saldo diminui; ao cancelar, o saldo é restaurado; ao confirmar, o saldo é subtraído definitivamente.
+- Pintura em lote: ao confirmar, todos os pixels selecionados são pintados de uma vez e o backend subtrai o saldo corretamente.
 
 # Atualizações
 
@@ -22,6 +24,9 @@
 - A lógica de recarga de pixels foi aprimorada: cada usuário recebe até 4 pixels por minuto (1 a cada 15 segundos), até atingir seu limite máximo.
 - O apelido e o número de pixels do usuário logado aparecem no canto superior direito do mapa.
 - Melhorias de layout e usabilidade no menu de cores e status do WebSocket.
+- Correção: botão "Confirmar pintura" agora pinta todos os pixels selecionados corretamente.
+- Correção: seleção múltipla por espaço e cliques funciona como esperado.
+- Correção: preview da seleção mostra a cor escolhida, não azul.
 - Ao clicar em um pixel no mapa, aparece uma box com informações: cor e quem pintou (ou "não pintado" se estiver vazio), inspirado no wplace.
 
 # WPlacidoso.xet
