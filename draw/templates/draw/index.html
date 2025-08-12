@@ -249,6 +249,7 @@
         const drawnSquares = [];
         ws.onmessage = function(e) {
             const data = JSON.parse(e.data);
+            console.log('[WS] Mensagem recebida:', data);
             if (data.lat && data.lng) {
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 10;
