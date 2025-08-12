@@ -1,3 +1,17 @@
+# Bugs Corrigidos
+
+
+## 12/08/2025
+
+- Mapa não aparecia: corrigido movendo toda a lógica dependente do objeto `map` para depois da inicialização do Leaflet.
+- Redirecionamento após login/cadastro: agora o usuário vai direto para o mapa, não para a tela de perfil.
+- Erro de import do decorator `@csrf_exempt`: todos os imports foram movidos para o topo do arquivo para evitar NameError.
+- Sessão e exibição do apelido/pixels: corrigido para mostrar corretamente após login/cadastro.
+- Box de informações do pixel: agora aparece corretamente ao clicar, mostrando cor e autor ou "não pintado".
+- Painel admin: edição de pixels e máximo de pixels funcionando.
+- Seleção de células no mapa sem precisar clicar em Paint.
+- Pintura funcional ao clicar em Confirmar pintura.
+
 # Atualizações
 
 

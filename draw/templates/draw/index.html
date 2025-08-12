@@ -97,6 +97,9 @@
             selectedCells = [];
         };
 
+        // Permite selecionar células SEM precisar clicar em Paint
+        colorMenuOpen = true;
+
         // Color button logic
         let selectedColor = '#ff69b4';
         document.querySelectorAll('.color-btn').forEach(btn => {
@@ -117,18 +120,15 @@
 
         // Seleção de células no mapa
         map.on('mousedown', function(e) {
-            if (!colorMenuOpen) return;
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
             selecting = true;
-            // Remove seleção anterior
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
             selectedCells = [];
             addPreviewCell(e.latlng, true);
         });
         map.on('mousemove', function(e) {
-            if (!colorMenuOpen) return;
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
             if (selecting) {
@@ -183,6 +183,10 @@
 
         document.getElementById('confirm-btn').onclick = function() {
             const color = getSelectedColor();
+            if (selectedCells.length === 0) {
+                alert('Selecione pelo menos um quadradinho no mapa para pintar!');
+                return;
+            }
             selectedCells.forEach(cell => {
                 if (color === 'transparent') {
                     removeDrawnSquare(cell);
