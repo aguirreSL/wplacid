@@ -130,7 +130,10 @@
             const colorMenuOpen = document.getElementById('color-menu').style.display === 'block';
             selecting = true;
             if (!colorMenuOpen) {
-                // Seleção sem pintura: borda vazada
+                // Remove seleção anterior
+                previewSquares.forEach(sq => map.removeLayer(sq));
+                previewSquares = [];
+                selectedCells = [];
                 addPreviewCell(e.latlng, true);
             } else {
                 addPreviewCell(e.latlng);
@@ -139,10 +142,13 @@
         map.on('mousemove', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
-            if (spaceSelecting) {
-                addPreviewCell(e.latlng);
-            } else if (selecting) {
-                addPreviewCell(e.latlng);
+            const colorMenuOpen = document.getElementById('color-menu').style.display === 'block';
+            if (colorMenuOpen) {
+                if (spaceSelecting) {
+                    addPreviewCell(e.latlng);
+                } else if (selecting) {
+                    addPreviewCell(e.latlng);
+                }
             }
         });
         map.on('mouseup', function(e) {
