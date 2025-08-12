@@ -1,3 +1,13 @@
+# Atualizações
+
+## 12/08/2025
+
+- O número de pixels disponíveis agora é atualizado em tempo real via WebSocket, sem precisar recarregar a página.
+- O painel de administração permite editar tanto o número atual quanto o máximo de pixels de qualquer usuário diretamente pela interface.
+- A lógica de recarga de pixels foi aprimorada: cada usuário recebe até 4 pixels por minuto (1 a cada 15 segundos), até atingir seu limite máximo.
+- O apelido e o número de pixels do usuário logado aparecem no canto superior direito do mapa.
+- Melhorias de layout e usabilidade no menu de cores e status do WebSocket.
+
 # WPlacidoso.xet
 
 Bem-vindo ao projeto **WPlacidoso.xet**! Este é um sistema colaborativo de pintura de pixels sobre o mapa, inspirado no famoso wplace.live, criado especialmente para a comunidade **Cid Cidoso** (XET).
