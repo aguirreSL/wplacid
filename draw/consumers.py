@@ -35,7 +35,8 @@ class DrawConsumer(AsyncWebsocketConsumer):
         lat = data.get("lat")
         lng = data.get("lng")
         color = data.get("color", "#ff0000")
-        if lat is None or lng is None or color is None:
+        nickname = self.scope["session"].get("nickname") if "session" in self.scope else None
+        if lat is None or lng is None or color is None or not nickname:
             return
         # Validação extra para lat/lng
         try:
@@ -43,13 +44,43 @@ class DrawConsumer(AsyncWebsocketConsumer):
             lng = float(lng)
         except (TypeError, ValueError):
             return
-        # Persistir no Redis
         redis = await self.get_redis()
+        # Lógica de pixels
+        user_key = f"user:{nickname}"
+        pixels = await redis.hget(user_key, "pixels")
+        if pixels is None:
+            pixels = 1000
+            await redis.hset(user_key, "pixels", 1000)
+        else:
+            pixels = int(pixels)
+        # Recarga automática
+        import time
+        last_recharge = await redis.hget(user_key, "last_recharge")
+        now = int(time.time())
+        if last_recharge is None:
+            last_recharge = 0
+        else:
+            last_recharge = int(last_recharge)
+        # Calcula pixels a recarregar
+        if pixels < 1000:
+            elapsed = now - last_recharge
+            recharge_count = min(4, elapsed // 15)
+            if recharge_count > 0:
+                pixels = min(1000, pixels + recharge_count)
+                await redis.hset(user_key, "pixels", pixels)
+                await redis.hset(user_key, "last_recharge", last_recharge + recharge_count * 15)
+        # Só permite pintar se tiver pixels
+        if pixels <= 0:
+            await self.send(text_data=json.dumps({"error": "Sem pixels suficientes! Aguarde recarga."}))
+            return
+        # Persistir no Redis
         key = f"{lat},{lng}"
         if color == "transparent":
             await redis.hdel("pixel_grid", key)
         else:
             await redis.hset("pixel_grid", key, color)
+        # Consome 1 pixel
+        await redis.hincrby(user_key, "pixels", -1)
         # Repassa para todos no grupo
         await self.channel_layer.group_send(
             self.room_group_name,
