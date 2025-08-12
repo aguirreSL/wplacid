@@ -11,44 +11,13 @@
 <body>
     <div id="ws-status"></div>
     <div id="map"></div>
-    <div id="controls" style="position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:1001;background:rgba(255,255,255,0.95);padding:16px 24px;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,0.12);">
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
-            <label style="margin-bottom:8px;">Cor:
-                <select id="color-picker">
-                    <option value="#ff69b4" style="background:#ff69b4;color:#fff">🩷 Pink XET</option>
-                    <option value="#00ffff" style="background:#00ffff;color:#000">💙 Ciano XET</option>
-                    <option value="transparent" style="background: repeating-linear-gradient(45deg, #ccc 0 8px, #fff 8px 16px); color:#000">⬜️ Transparente</option>
-                    <option value="#ff0000" style="background:#ff0000;color:#fff">🟥 Vermelho</option>
-                    <option value="#00ff00" style="background:#00ff00;color:#000">🟩 Verde</option>
-                    <option value="#0000ff" style="background:#0000ff;color:#fff">🟦 Azul</option>
-                    <option value="#ffff00" style="background:#ffff00;color:#000">🟨 Amarelo</option>
-                    <option value="#ff00ff" style="background:#ff00ff;color:#fff">🟪 Magenta</option>
-                    <option value="#ffffff" style="background:#fff;color:#000">⬜️ Branco</option>
-                    <option value="#000000" style="background:#000;color:#fff">⬛️ Preto</option>
-                    <option value="#ffa500" style="background:#ffa500;color:#000">🟧 Laranja</option>
-                    <option value="#800080" style="background:#800080;color:#fff">🟪 Roxo</option>
-                    <option value="#008000" style="background:#008000;color:#fff">🟩 Verde escuro</option>
-                    <option value="#808000" style="background:#808000;color:#fff">🟫 Oliva</option>
-                    <option value="#800000" style="background:#800000;color:#fff">🟥 Bordô</option>
-                    <option value="#008080" style="background:#008080;color:#fff">🟦 Verde água</option>
-                    <option value="#c0c0c0" style="background:#c0c0c0;color:#000">⬜️ Cinza claro</option>
-                    <option value="#808080" style="background:#808080;color:#fff">⬛️ Cinza</option>
-                    <option value="#a52a2a" style="background:#a52a2a;color:#fff">🟫 Marrom</option>
-                    <option value="#ffd700" style="background:#ffd700;color:#000">🟨 Ouro</option>
-                    <option value="#4b0082" style="background:#4b0082;color:#fff">🟪 Indigo</option>
-                    <option value="#f0e68c" style="background:#f0e68c;color:#000">🟨 Khaki</option>
-                </select>
-                <span style="margin-left:12px;">Custom color:</span>
-                <input type="color" id="custom-color" value="#ff69b4" style="margin-left:4px;">
-            </label>
-            <button id="confirm-btn" style="margin-top:8px;">Pintar</button>
-        </div>
-    </div>
+    <!-- Removido menu antigo fixo -->
     <button id="paint-btn" style="position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:16px 32px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.4em;display:flex;align-items:center;gap:8px;cursor:pointer;">
         <span style="font-size:1.2em;">🎨</span> Paint
     </button>
     <div id="color-menu" style="display:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:1001;background:rgba(255,255,255,0.98);padding:20px 28px;border-radius:18px;box-shadow:0 2px 16px rgba(0,0,0,0.12);">
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+            <button id="close-menu" style="align-self:flex-end;background:none;border:none;font-size:1.5em;cursor:pointer;margin-bottom:8px;">✖️</button>
             <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:420px;">
                 <button class="color-btn" style="background:#ff69b4;color:#fff" data-color="#ff69b4">🩷</button>
                 <button class="color-btn" style="background:#00ffff;color:#000" data-color="#00ffff">💙</button>
@@ -259,6 +228,12 @@
             // Paint button logic
             document.getElementById('paint-btn').onclick = function() {
                 document.getElementById('color-menu').style.display = 'block';
+            };
+            document.getElementById('close-menu').onclick = function() {
+                document.getElementById('color-menu').style.display = 'none';
+                previewSquares.forEach(sq => map.removeLayer(sq));
+                previewSquares = [];
+                selectedCells = [];
             };
 
             // Color button logic
