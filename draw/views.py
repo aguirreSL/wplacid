@@ -11,34 +11,40 @@ def register(request):
     if request.method == "POST":
         nickname = request.POST.get("nickname", "").strip()
         password = request.POST.get("password", "")
+        context = {"nickname": nickname, "password": password}
         if not nickname or not password:
-            return render(request, "draw/register.html", {"error": "Preencha todos os campos."})
+            context["error"] = "Preencha todos os campos."
+            return render(request, "draw/register.html", context)
         r = get_redis()
         user_key = f"user:{nickname}"
         exists = r.exists(user_key)
         if exists:
-            return render(request, "draw/register.html", {"error": "Apelido já existe."})
+            context["error"] = "Apelido já existe."
+            return render(request, "draw/register.html", context)
         password_hash = hashlib.sha256(password.encode()).hexdigest()
         r.hset(user_key, mapping={"password": password_hash, "pixels": 1000, "last_recharge": 0})
         request.session["nickname"] = nickname
-        return render(request, "draw/profile.html", {"nickname": nickname})
+        return render(request, "draw/profile.html", {"nickname": nickname, "success": "Conta criada com sucesso!"})
     return render(request, "draw/register.html")
 @csrf_exempt
 def login(request):
     if request.method == "POST":
         nickname = request.POST.get("nickname", "").strip()
         password = request.POST.get("password", "")
+        context = {"nickname": nickname, "password": password}
         r = get_redis()
         user_key = f"user:{nickname}"
         exists = r.exists(user_key)
         if not exists:
-            return render(request, "draw/login.html", {"error": "Usuário não encontrado."})
+            context["error"] = "Usuário não encontrado."
+            return render(request, "draw/login.html", context)
         password_hash = hashlib.sha256(password.encode()).hexdigest()
         stored_hash = r.hget(user_key, "password")
         if password_hash != stored_hash:
-            return render(request, "draw/login.html", {"error": "Senha incorreta."})
+            context["error"] = "Senha incorreta."
+            return render(request, "draw/login.html", context)
         request.session["nickname"] = nickname
-        return render(request, "draw/profile.html", {"nickname": nickname})
+        return render(request, "draw/profile.html", {"nickname": nickname, "success": "Login realizado com sucesso!"})
     return render(request, "draw/login.html")
 @csrf_exempt
 def profile(request):
