@@ -111,7 +111,28 @@ daphne -b 0.0.0.0 -p 8000 core.asgi:application
 8. **Acesse o sistema:**
 Abra [http://localhost:8000](http://localhost:8000) no navegador.
 
-## Deploy Railway (Produção)
+
+## Edição de Saldo e Limite de Pixels pelo Admin
+
+O painel de administração permite editar o saldo de pixels e o limite máximo de pixels de qualquer usuário diretamente pela interface `/admin/users/`. As alterações são refletidas tanto no Redis quanto no banco Django (se o model User possuir os campos `pixels` e `max_pixels`).
+
+Para persistir esses valores no banco, adicione os campos no model User:
+```python
+from django.contrib.auth.models import AbstractUser
+
+class CustomUser(AbstractUser):
+	pixels = models.IntegerField(default=1000)
+	max_pixels = models.IntegerField(default=1000)
+```
+E ajuste o settings.py:
+```python
+AUTH_USER_MODEL = 'draw.CustomUser'
+```
+Depois, rode as migrações:
+```bash
+python manage.py makemigrations draw
+python manage.py migrate
+```
 
 1. Crie um serviço Django e um serviço Postgres no Railway.
 2. Na aba "Variables" do serviço Django, defina:

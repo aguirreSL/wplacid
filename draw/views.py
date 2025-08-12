@@ -8,7 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 
 # Endpoint para AJAX/WebSocket: retorna pixels do usuário logado
-@csrf_exempt
+@csrf_exempt    
 def get_user_pixels(request):
     nickname = request.session.get("nickname")
     if not nickname:
@@ -27,6 +27,9 @@ def admin_users(request):
         nickname = request.POST.get("nickname")
         pixels = request.POST.get("pixels")
         max_pixels = request.POST.get("max_pixels")
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        # Atualiza no Redis
         async def update():
             r = await get_redis()
             user_key = f"user:{nickname}"
@@ -35,6 +38,19 @@ def admin_users(request):
             if max_pixels is not None:
                 await r.hset(user_key, "max_pixels", int(max_pixels))
         asyncio.run(update())
+        # Atualiza no banco Django se usuário existir
+        try:
+            user_obj = User.objects.get(username=nickname)
+            if pixels is not None:
+                # Se quiser guardar saldo no banco, crie um campo customizado no model User
+                if hasattr(user_obj, 'pixels'):
+                    user_obj.pixels = int(pixels)
+            if max_pixels is not None:
+                if hasattr(user_obj, 'max_pixels'):
+                    user_obj.max_pixels = int(max_pixels)
+            user_obj.save()
+        except User.DoesNotExist:
+            pass
     async def get_users():
         r = await get_redis()
         keys = await r.keys("user:*")
