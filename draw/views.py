@@ -106,5 +106,13 @@ def index(request):
     if not nickname:
         from django.shortcuts import redirect
         return redirect("/login/")
-    return render(request, 'draw/index.html', {"nickname": nickname})
+    # Busca pixels do usuário
+    import asyncio
+    async def get_pixels():
+        r = await get_redis()
+        user_key = f"user:{nickname}"
+        pixels = await r.hget(user_key, "pixels")
+        return int(pixels) if pixels else 1000
+    pixels = asyncio.run(get_pixels())
+    return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
 
