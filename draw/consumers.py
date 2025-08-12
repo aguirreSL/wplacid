@@ -27,17 +27,17 @@ class DrawConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         print(f"[DrawConsumer] receive called: {text_data}")
         data = json.loads(text_data)
-            lat = data.get("lat")
-            lng = data.get("lng")
-            color = data.get("color", "#ff0000")
-            if lat is None or lng is None or color is None:
-                return
-            # Validação extra para lat/lng
-            try:
-                lat = float(lat)
-                lng = float(lng)
-            except (TypeError, ValueError):
-                return
+        lat = data.get("lat")
+        lng = data.get("lng")
+        color = data.get("color", "#ff0000")
+        if lat is None or lng is None or color is None:
+            return
+        # Validação extra para lat/lng
+        try:
+            lat = float(lat)
+            lng = float(lng)
+        except (TypeError, ValueError):
+            return
             # Persistir no Redis
             redis = await self.get_redis()
             key = f"{lat},{lng}"
