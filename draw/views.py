@@ -1,4 +1,11 @@
+import os
+import hashlib
+import redis.asyncio as aioredis
+import asyncio
 from django.http import JsonResponse
+from django.shortcuts import render, redirect
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 # Endpoint para AJAX/WebSocket: retorna pixels do usuário logado
 @csrf_exempt
@@ -6,7 +13,6 @@ def get_user_pixels(request):
     nickname = request.session.get("nickname")
     if not nickname:
         return JsonResponse({"error": "Usuário não logado."}, status=401)
-    import asyncio
     async def get_pixels():
         r = await get_redis()
         user_key = f"user:{nickname}"
@@ -14,13 +20,6 @@ def get_user_pixels(request):
         return int(pixels) if pixels else 1000
     pixels = asyncio.run(get_pixels())
     return JsonResponse({"pixels": pixels})
-import os
-import hashlib
-import redis.asyncio as aioredis
-import asyncio
-from django.shortcuts import render, redirect
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
 @csrf_exempt
 def admin_users(request):
     import asyncio
