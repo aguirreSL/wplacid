@@ -124,7 +124,8 @@
         };
 
         // Permite selecionar células SEM precisar clicar em Paint
-        colorMenuOpen = true;
+        // Menu só abre ao clicar em Paint
+        colorMenuOpen = false;
 
         // Color button logic
         let selectedColor = '#ff69b4';
@@ -148,16 +149,15 @@
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
-            // Seleção múltipla só se menu aberto e cor selecionada
             if (colorMenuOpen && selectedColor) {
                 selecting = true;
-                addPreviewCell(e.latlng, false); // sempre preview colorido
+                addPreviewCell(e.latlng, false);
             } else {
-                selecting = false;
+                // Seleção única quando menu fechado
                 previewSquares.forEach(sq => map.removeLayer(sq));
                 previewSquares = [];
                 selectedCells = [];
-                addPreviewCell(e.latlng, false);
+                addPreviewCell(e.latlng, true);
             }
         });
         map.on('mousemove', function(e) {
@@ -174,7 +174,6 @@
 
         function addPreviewCell(latlng, first) {
             const cell = snapToGrid(latlng);
-            // Se menu de pintura aberto, permite múltiplos
             if (colorMenuOpen && selectedColor) {
                 if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
                 selectedCells.push(cell);
@@ -184,11 +183,9 @@
                     if (saldo < 0) saldo = 0;
                     document.getElementById('pixel-count').textContent = saldo;
                 }
-            } else {
-                // Menu fechado: só 1 pixel
+            } else if (first) {
+                // Seleção única quando menu fechado
                 selectedCells = [cell];
-                previewSquares.forEach(sq => map.removeLayer(sq));
-                previewSquares = [];
             }
             let square;
             // Preview colorido/transparente para todos os pixels
