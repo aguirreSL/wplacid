@@ -63,5 +63,8 @@ def profile(request):
 from django.shortcuts import render
 
 def index(request):
+    if not request.session.get("nickname"):
+        from django.shortcuts import redirect
+        return redirect("/login/")
     return render(request, 'draw/index.html')
 
