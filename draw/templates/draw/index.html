@@ -251,34 +251,26 @@
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 10;
                 const size = 20;
-                // Prevent overlay: check if pixel already exists
-                for (let i = drawnSquares.length-1; i >= 0; i--) {
-                    const obj = drawnSquares[i];
-                    const bounds = obj.layer.getBounds();
-                    const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
-                    if (Math.abs(center[0]-data.lat)<0.0000001 && Math.abs(center[1]-data.lng)<0.0000001) {
-                        map.removeLayer(obj.layer);
-                        drawnSquares.splice(i,1);
+                // Remove overlay apenas se cor for 'transparent'
+                if (data.color === 'transparent') {
+                    for (let i = drawnSquares.length-1; i >= 0; i--) {
+                        const obj = drawnSquares[i];
+                        const bounds = obj.layer.getBounds();
+                        const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
+                        if (Math.abs(center[0]-data.lat)<0.0000001 && Math.abs(center[1]-data.lng)<0.0000001) {
+                            map.removeLayer(obj.layer);
+                            drawnSquares.splice(i,1);
+                        }
                     }
                 }
                 let square;
-                if (data.color === 'transparent') {
-                    square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
-                        color: '#ccc',
-                        weight: 0,
-                        fillOpacity: 0,
-                        opacity: 0,
-                        interactive: false
-                    });
-                } else {
-                    square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
-                        color: data.color,
-                        weight: 0,
-                        fillOpacity: 1,
-                        opacity: 1,
-                        interactive: false
-                    });
-                }
+                square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
+                    color: data.color === 'transparent' ? '#ccc' : data.color,
+                    weight: 2,
+                    fillOpacity: data.color === 'transparent' ? 0 : 0.9,
+                    opacity: data.color === 'transparent' ? 0 : 1,
+                    interactive: false
+                });
                 square.addTo(map);
                 drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
                 updateSquareVisibility();
