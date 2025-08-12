@@ -84,9 +84,9 @@ def profile(request):
     nickname = request.session.get("nickname")
     if not nickname:
         return render(request, "draw/login.html", {"error": "Faça login para acessar o perfil."})
-    r = get_redis()
-    user_key = f"user:{nickname}"
     if request.method == "POST":
+        r = get_redis()
+        user_key = f"user:{nickname}"
         new_nickname = request.POST.get("new_nickname", "").strip()
         new_password = request.POST.get("new_password", "")
         if new_nickname:
