@@ -217,11 +217,16 @@
             ws.send(JSON.stringify({ pixels: selectedCells, color: color }));
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
+            // Subtrai saldo ao confirmar pintura
+            if (initialPixelCount !== null) {
+                let saldo = initialPixelCount - selectedCells.length;
+                if (saldo < 0) saldo = 0;
+                document.getElementById('pixel-count').textContent = saldo;
+                initialPixelCount = null;
+            }
             selectedCells = [];
             document.getElementById('color-menu').style.display = 'none';
             colorMenuOpen = false;
-            // NÃO restaura saldo ao confirmar pintura
-            initialPixelCount = null;
         };
 
         function removeDrawnSquare(cell) {
