@@ -344,41 +344,44 @@
         });
 
         // Recebe info do pixel via WebSocket
-        if (window.ws) {
-            const oldOnMessage = ws.onmessage;
-            ws.onmessage = function(e) {
-                try {
-                    const data = JSON.parse(e.data);
-                    if (data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
-                        showPixelInfoBox(data);
-                        return;
-                    }
-                } catch (err) {}
-                if (oldOnMessage) oldOnMessage(e);
-            };
-        }
-        // Atualiza pixels em tempo real via WebSocket
-        function updatePixelCountRealtime() {
-            if (window.ws) {
-                ws.onmessage = function(e) {
-                    try {
-                        const data = JSON.parse(e.data);
-                        if (data.pixels !== undefined) {
-                            document.getElementById('pixel-count').textContent = data.pixels;
-                        }
-                        // ...continua lógica de pixel e desenho...
-                        if (data.lat && data.lng) {
-                            // ...código existente para desenhar...
-                        }
-                    } catch (err) {}
-                };
-                // Solicita atualização de pixels a cada 5s
-                setInterval(function() {
-                    ws.send(JSON.stringify({ action: 'get_pixels' }));
-                }, 5000);
+        ws.onmessage = function(e) {
+            let data;
+            try {
+                data = JSON.parse(e.data);
+            } catch (err) {
+                console.error('Erro ao parsear mensagem WS:', e.data);
+                return;
             }
-        }
-        updatePixelCountRealtime();
+            console.log('[WS] Mensagem recebida:', data);
+            // Desenha pixel pintado
+            if (data.lat !== undefined && data.lng !== undefined && data.color) {
+                const maxZoom = map.getMaxZoom();
+                const minVisibleZoom = maxZoom - 10;
+                const size = 20;
+                let square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
+                    color: data.color,
+                    weight: 2,
+                    fillOpacity: 1,
+                    opacity: 1,
+                    interactive: false
+                });
+                square.addTo(map);
+                drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
+                updateSquareVisibility();
+            }
+            // Atualiza saldo
+            if (data.pixels !== undefined) {
+                document.getElementById('pixel-count').textContent = data.pixels;
+            }
+            // Exibe info do pixel
+            if (data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
+                showPixelInfoBox(data);
+            }
+        };
+        // Solicita atualização de pixels a cada 5s
+        setInterval(function() {
+            ws.send(JSON.stringify({ action: 'get_pixels' }));
+        }, 5000);
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
