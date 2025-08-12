@@ -4,6 +4,10 @@ from django.shortcuts import render
 def index(request):
     return render(request, 'draw/index.html')
 
+from django.http import HttpResponse
+def ok(request):
+    return HttpResponse("ok")
+
 import os
 from django.http import JsonResponse
 import redis.asyncio as aioredis
