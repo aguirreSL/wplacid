@@ -37,7 +37,23 @@
 - Correção: preview da seleção mostra a cor escolhida, não azul.
 - Ao clicar em um pixel no mapa, aparece uma box com informações: cor e quem pintou (ou "não pintado" se estiver vazio), inspirado no wplace.
 
+---
 # WPlacidoso.xet
+
+## Resumo Técnico
+
+WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. O sistema suporta saldo dinâmico de pixels, seleção múltipla, painel admin, e recarga automática de pixels.
+
+Principais tecnologias:
+- Django 5.2.5
+- Channels/Daphne (ASGI)
+- Redis (grid, saldo, tempo real)
+- PostgreSQL (usuários, admin, sessões)
+- Leaflet.js (mapa)
+- Railway (deploy cloud)
+- Whitenoise (static files)
+
+---
 
 Bem-vindo ao projeto **WPlacidoso.xet**! Este é um sistema colaborativo de pintura de pixels sobre o mapa, inspirado no famoso wplace.live, criado especialmente para a comunidade **Cid Cidoso** (XET).
 
@@ -53,7 +69,8 @@ WPlacidoso.xet permite que usuários pintem quadrados de 20x20 metros em um grid
 - Visualização do mapa com grid interativo
 - Administração de usuários (em desenvolvimento)
 
-## Instalação Local
+
+## Instalação Local e Produção (Railway)
 
 1. **Clone o repositório:**
 ```bash
@@ -73,12 +90,13 @@ pip install -r requirements.txt
 ```
 
 4. **Configure o Redis:**
-- Instale e inicie o Redis localmente (padrão: `redis://127.0.0.1:6379`)
+	- Instale e inicie o Redis localmente (padrão: `redis://127.0.0.1:6379`)
 
 5. **Configure variáveis de ambiente:**
-- Crie um arquivo `.env` (opcional) e defina:
-	- `DJANGO_SECRET_KEY=uma_senha_secreta`
-	- `REDIS_URL=redis://127.0.0.1:6379`
+	 - Crie um arquivo `.env` (opcional) e defina:
+		 - `DJANGO_SECRET_KEY=uma_senha_secreta`
+		 - `REDIS_URL=redis://127.0.0.1:6379`
+		 - `DATABASE_URL=postgresql://usuario:senha@host:porta/nome_db` (para produção, pegue do Railway Postgres)
 
 6. **Execute as migrações do Django:**
 ```bash
@@ -93,11 +111,50 @@ daphne -b 0.0.0.0 -p 8000 core.asgi:application
 8. **Acesse o sistema:**
 Abra [http://localhost:8000](http://localhost:8000) no navegador.
 
+## Deploy Railway (Produção)
+
+1. Crie um serviço Django e um serviço Postgres no Railway.
+2. Na aba "Variables" do serviço Django, defina:
+	- `DJANGO_SECRET_KEY`
+	- `REDIS_URL`
+	- `DATABASE_URL` (pegue da aba Connect do serviço Postgres)
+	- `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` (opcional, para criar superuser automático)
+3. O settings.py já está pronto para usar Redis e Postgres via variáveis.
+4. Rode as migrações no banco remoto:
+	```bash
+	railway run python manage.py migrate
+	```
+5. Crie o superuser no banco remoto:
+	```bash
+	railway run python manage.py createsuperuser
+	```
+	Ou rode o script automático:
+	```bash
+	railway run python create_superuser.py
+	```
+6. O admin e os usuários agora ficam persistentes no Postgres.
+
+## Superuser Automático
+
+O arquivo `create_superuser.py` permite criar o superuser via variáveis de ambiente, ideal para deploys automatizados. Basta definir:
+```
+DJANGO_SUPERUSER_USERNAME=seu_usuario
+DJANGO_SUPERUSER_EMAIL=seu_email
+DJANGO_SUPERUSER_PASSWORD=sua_senha
+```
+E rodar:
+```
+python create_superuser.py
+```
+
+---
+
 ## Sobre a Comunidade
 Este projeto é dedicado à comunidade **Cid Cidoso** (XET), para promover interação, criatividade e diversão entre os membros. Sinta-se livre para contribuir, sugerir melhorias ou simplesmente pintar o mapa!
 
 ---
 
 **Feito com carinho para o XET!**
+
 # wplacid
-small version of place
+Projeto colaborativo de pintura de pixels sobre o mapa, inspirado no wplace.live, feito para o XET.

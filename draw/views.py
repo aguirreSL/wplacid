@@ -70,20 +70,24 @@ def register(request):
         if not nickname or not password:
             context["error"] = "Preencha todos os campos."
             return render(request, "draw/register.html", context)
-        import asyncio
-        async def check_and_create():
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        if User.objects.filter(username=nickname).exists():
+            context["error"] = "Apelido já existe."
+            return render(request, "draw/register.html", context)
+        # Cria usuário normal no banco PostgreSQL
+        User.objects.create_user(username=nickname, password=password)
+        # Opcional: salva saldo/pixels no Redis
+        import asyncio, hashlib
+        async def save_pixels():
             r = await get_redis()
             user_key = f"user:{nickname}"
-            exists = await r.exists(user_key)
-            if exists:
-                context["error"] = "Apelido já existe."
-                return render(request, "draw/register.html", context)
             password_hash = hashlib.sha256(password.encode()).hexdigest()
             await r.hset(user_key, mapping={"password": password_hash, "pixels": 1000, "last_recharge": 0})
-            request.session["nickname"] = nickname
-            from django.shortcuts import redirect
-            return redirect("/")
-        return asyncio.run(check_and_create())
+        asyncio.run(save_pixels())
+        request.session["nickname"] = nickname
+        from django.shortcuts import redirect
+        return redirect("/")
     return render(request, "draw/register.html")
 @csrf_exempt
 def login(request):
