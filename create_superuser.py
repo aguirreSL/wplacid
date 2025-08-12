@@ -1,5 +1,9 @@
-
 import os
+import django
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')  # ajuste 'core.settings' para seu settings
+django.setup()
+
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
