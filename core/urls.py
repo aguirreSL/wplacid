@@ -25,4 +25,6 @@ urlpatterns = [
     path('register/', views.register),
     path('login/', views.login),
     path('profile/', views.profile),
+    path('admin/users/', views.admin_users),
+    path('admin/delete_user/', views.delete_user),
 ]

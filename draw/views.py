@@ -1,3 +1,28 @@
+@csrf_exempt
+def admin_users(request):
+    import asyncio
+    async def get_users():
+        r = await get_redis()
+        keys = await r.keys("user:*")
+        users = []
+        for key in keys:
+            nickname = key.split(":",1)[1]
+            pixels = await r.hget(key, "pixels")
+            users.append({"nickname": nickname, "pixels": pixels})
+        return users
+    users = asyncio.run(get_users())
+    return render(request, "draw/admin_users.html", {"users": users})
+@csrf_exempt
+def delete_user(request):
+    if request.method == "POST":
+        nickname = request.POST.get("nickname")
+        import asyncio
+        async def delete():
+            r = await get_redis()
+            await r.delete(f"user:{nickname}")
+        asyncio.run(delete())
+    from django.shortcuts import redirect
+    return redirect("/admin/users/")
 import os
 import hashlib
 import redis.asyncio as aioredis
@@ -15,16 +40,19 @@ def register(request):
         if not nickname or not password:
             context["error"] = "Preencha todos os campos."
             return render(request, "draw/register.html", context)
-        r = get_redis()
-        user_key = f"user:{nickname}"
-        exists = r.exists(user_key)
-        if exists:
-            context["error"] = "Apelido já existe."
-            return render(request, "draw/register.html", context)
-        password_hash = hashlib.sha256(password.encode()).hexdigest()
-        r.hset(user_key, mapping={"password": password_hash, "pixels": 1000, "last_recharge": 0})
-        request.session["nickname"] = nickname
-        return render(request, "draw/profile.html", {"nickname": nickname, "success": "Conta criada com sucesso!"})
+        import asyncio
+        async def check_and_create():
+            r = await get_redis()
+            user_key = f"user:{nickname}"
+            exists = await r.exists(user_key)
+            if exists:
+                context["error"] = "Apelido já existe."
+                return render(request, "draw/register.html", context)
+            password_hash = hashlib.sha256(password.encode()).hexdigest()
+            await r.hset(user_key, mapping={"password": password_hash, "pixels": 1000, "last_recharge": 0})
+            request.session["nickname"] = nickname
+            return render(request, "draw/profile.html", {"nickname": nickname, "success": "Conta criada com sucesso!"})
+        return asyncio.run(check_and_create())
     return render(request, "draw/register.html")
 @csrf_exempt
 def login(request):
@@ -32,19 +60,22 @@ def login(request):
         nickname = request.POST.get("nickname", "").strip()
         password = request.POST.get("password", "")
         context = {"nickname": nickname, "password": password}
-        r = get_redis()
-        user_key = f"user:{nickname}"
-        exists = r.exists(user_key)
-        if not exists:
-            context["error"] = "Usuário não encontrado."
-            return render(request, "draw/login.html", context)
-        password_hash = hashlib.sha256(password.encode()).hexdigest()
-        stored_hash = r.hget(user_key, "password")
-        if password_hash != stored_hash:
-            context["error"] = "Senha incorreta."
-            return render(request, "draw/login.html", context)
-        request.session["nickname"] = nickname
-        return render(request, "draw/profile.html", {"nickname": nickname, "success": "Login realizado com sucesso!"})
+        import asyncio
+        async def check_and_login():
+            r = await get_redis()
+            user_key = f"user:{nickname}"
+            exists = await r.exists(user_key)
+            if not exists:
+                context["error"] = "Usuário não encontrado."
+                return render(request, "draw/login.html", context)
+            password_hash = hashlib.sha256(password.encode()).hexdigest()
+            stored_hash = await r.hget(user_key, "password")
+            if password_hash != stored_hash:
+                context["error"] = "Senha incorreta."
+                return render(request, "draw/login.html", context)
+            request.session["nickname"] = nickname
+            return render(request, "draw/profile.html", {"nickname": nickname, "success": "Login realizado com sucesso!"})
+        return asyncio.run(check_and_login())
     return render(request, "draw/login.html")
 @csrf_exempt
 def profile(request):
