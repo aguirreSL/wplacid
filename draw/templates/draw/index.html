@@ -123,9 +123,12 @@
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
             selecting = true;
-            previewSquares.forEach(sq => map.removeLayer(sq));
-            previewSquares = [];
-            selectedCells = [];
+            // Se estiver segurando espaço, NÃO limpa seleção anterior
+            if (!spaceSelecting) {
+                previewSquares.forEach(sq => map.removeLayer(sq));
+                previewSquares = [];
+                selectedCells = [];
+            }
             addPreviewCell(e.latlng, true);
         });
         map.on('mousemove', function(e) {
