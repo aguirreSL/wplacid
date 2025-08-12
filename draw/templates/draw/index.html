@@ -122,19 +122,17 @@
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
-            selecting = true;
-            // Só permite seleção múltipla se menu de pintura estiver aberto
-            if (colorMenuOpen) {
-                // Se estiver segurando espaço OU clicando, adiciona à seleção
-                if (!spaceSelecting) {
-                    // Clique simples: adiciona à seleção
-                    addPreviewCell(e.latlng, true);
+            // Seleção múltipla só se menu aberto e cor selecionada
+            if (colorMenuOpen && selectedColor) {
+                if (spaceSelecting) {
+                    selecting = true;
+                    addPreviewCell(e.latlng, false); // preview colorido
                 } else {
-                    // Arrastar com espaço: adiciona múltiplos
-                    addPreviewCell(e.latlng);
+                    selecting = false;
+                    addPreviewCell(e.latlng, true); // primeiro pixel contorno azul
                 }
             } else {
-                // Menu fechado: move seleção para pixel clicado (apenas 1)
+                selecting = false;
                 previewSquares.forEach(sq => map.removeLayer(sq));
                 previewSquares = [];
                 selectedCells = [];
@@ -144,8 +142,9 @@
         map.on('mousemove', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 11) return;
-            if ((selecting || spaceSelecting) && colorMenuOpen) {
-                addPreviewCell(e.latlng);
+            // Só arrasta se menu aberto, cor selecionada e espaço pressionado
+            if (colorMenuOpen && selectedColor && spaceSelecting) {
+                addPreviewCell(e.latlng, false);
             }
         });
         map.on('mouseup', function(e) {
@@ -155,7 +154,7 @@
         function addPreviewCell(latlng, first) {
             const cell = snapToGrid(latlng);
             // Se menu de pintura aberto, permite múltiplos
-            if (colorMenuOpen) {
+            if (colorMenuOpen && selectedColor) {
                 if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
                 selectedCells.push(cell);
             } else {
@@ -166,35 +165,26 @@
             }
             let square;
             if (first) {
+                // Contorno azul para o primeiro pixel
                 square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
                     color: '#2176ff',
                     weight: 3,
-                    fillOpacity: 0,
+                    fillOpacity: 0.2,
                     opacity: 1,
                     interactive: false,
                     dashArray: '6,4'
                 });
             } else {
+                // Preview colorido/transparente para seleção múltipla
                 const color = getSelectedColor();
-                if (color === 'transparent') {
-                    square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
-                        color: '#ccc',
-                        weight: 1,
-                        fillOpacity: 0,
-                        opacity: 0.5,
-                        interactive: false,
-                        dashArray: '2,2'
-                    });
-                } else {
-                    square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
-                        color: color,
-                        weight: 1,
-                        fillOpacity: 0.5,
-                        opacity: 0.7,
-                        interactive: false,
-                        dashArray: '2,2'
-                    });
-                }
+                square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                    color: color,
+                    weight: 1,
+                    fillOpacity: 0.4,
+                    opacity: 0.7,
+                    interactive: false,
+                    dashArray: '2,2'
+                });
             }
             if (square) {
                 square.addTo(map);
