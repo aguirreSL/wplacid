@@ -151,20 +151,34 @@ def profile(request):
     nickname = request.session.get("nickname")
     if not nickname:
         return render(request, "draw/login.html", {"error": "Faça login para acessar o perfil."})
-    if request.method == "POST":
-        r = get_redis()
+    import asyncio
+    async def get_profile_data():
+        r = await get_redis()
         user_key = f"user:{nickname}"
-        new_nickname = request.POST.get("new_nickname", "").strip()
-        new_password = request.POST.get("new_password", "")
-        if new_nickname:
-            r.rename(user_key, f"user:{new_nickname}")
-            request.session["nickname"] = new_nickname
-            nickname = new_nickname
-            user_key = f"user:{nickname}"
-        if new_password:
-            password_hash = hashlib.sha256(new_password.encode()).hexdigest()
-            r.hset(user_key, "password", password_hash)
-    return render(request, "draw/profile.html", {"nickname": nickname})
+        if request.method == "POST":
+            new_nickname = request.POST.get("new_nickname", "").strip()
+            new_password = request.POST.get("new_password", "")
+            if new_nickname:
+                await r.rename(user_key, f"user:{new_nickname}")
+                request.session["nickname"] = new_nickname
+                nickname_local = new_nickname
+                user_key = f"user:{nickname_local}"
+            else:
+                nickname_local = nickname
+            if new_password:
+                password_hash = hashlib.sha256(new_password.encode()).hexdigest()
+                await r.hset(user_key, "password", password_hash)
+        else:
+            nickname_local = nickname
+        pixels = await r.hget(user_key, "pixels")
+        max_pixels = await r.hget(user_key, "max_pixels")
+        return {
+            "nickname": nickname_local,
+            "pixels": int(pixels) if pixels else 1000,
+            "max_pixels": int(max_pixels) if max_pixels else 1000
+        }
+    context = asyncio.run(get_profile_data())
+    return render(request, "draw/profile.html", context)
 
 from django.shortcuts import render
 
