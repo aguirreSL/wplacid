@@ -1,7 +1,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>WPlacidoso.xet</title>
+    <title>WplaCid</title>
     <style>
         html, body { height: 100%; margin: 0; padding: 0; }
         #map { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
@@ -67,6 +67,10 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // Inicializa WebSocket global (deve ser antes de qualquer uso de ws)
+        const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
+        window.ws = ws;
+
         // Timer regressivo para próximo pixel
         let timerSeconds = 15;
         let timerInterval = null;
@@ -78,10 +82,10 @@
                 timerSeconds--;
                 if (timerSeconds <= 0) {
                     timerSeconds = 15;
-                    // Adiciona 1 pixel localmente
-                    let pixelEl = document.getElementById('pixel-count');
-                    let val = parseInt(pixelEl.textContent);
-                    pixelEl.textContent = val + 1;
+                    // Solicita saldo ao backend, que faz a recarga real
+                    if (window.ws && window.ws.readyState === 1) {
+                        window.ws.send(JSON.stringify({ action: 'get_pixels' }));
+                    }
                 }
                 document.getElementById('timer-count').textContent = timerSeconds;
             }, 1000);
