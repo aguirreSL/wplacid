@@ -16,6 +16,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;">
             <span style="font-weight:bold;">{{ nickname }}</span>
             <span style="font-size:0.8em;color:#2176ff;">Pixels: <span id="pixel-count">{{ pixels }}</span></span>
+            <span id="pixel-timer" style="font-size:0.8em;color:#888;display:block;margin-top:2px;">Próximo pixel em: <span id="timer-count">15</span>s</span>
         </div>
         <a href="/profile/" style="display:flex;flex-direction:column;align-items:center;text-decoration:none;pointer-events:auto;">
             <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.07);margin-bottom:2px;">
@@ -66,6 +67,38 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // Timer regressivo para próximo pixel
+        let timerSeconds = 15;
+        let timerInterval = null;
+        function startPixelTimer() {
+            clearInterval(timerInterval);
+            timerSeconds = 15;
+            document.getElementById('timer-count').textContent = timerSeconds;
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                if (timerSeconds <= 0) {
+                    timerSeconds = 15;
+                    // Adiciona 1 pixel localmente
+                    let pixelEl = document.getElementById('pixel-count');
+                    let val = parseInt(pixelEl.textContent);
+                    pixelEl.textContent = val + 1;
+                }
+                document.getElementById('timer-count').textContent = timerSeconds;
+            }, 1000);
+        }
+        // Inicia timer ao carregar página
+        window.addEventListener('DOMContentLoaded', startPixelTimer);
+        // Reinicia timer ao receber saldo real do backend
+        ws.onmessage = (function(orig) {
+            return function(e) {
+                if (orig) orig.call(this, e);
+                let data;
+                try { data = JSON.parse(e.data); } catch (err) { return; }
+                if (data.pixels !== undefined) {
+                    startPixelTimer();
+                }
+            }
+        })(ws.onmessage);
 
         // Leaflet map
         const map = L.map('map').setView([0, 0], 2);
