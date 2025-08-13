@@ -112,9 +112,14 @@ daphne -b 0.0.0.0 -p 8000 core.asgi:application
 Abra [http://localhost:8000](http://localhost:8000) no navegador.
 
 
-## Edição de Saldo e Limite de Pixels pelo Admin
+## Edição e Sincronização de Saldo/Limite de Pixels pelo Admin
 
-O painel de administração permite editar o saldo de pixels e o limite máximo de pixels de qualquer usuário diretamente pela interface `/admin/users/`. As alterações são refletidas tanto no Redis quanto no banco Django (se o model User possuir os campos `pixels` e `max_pixels`).
+O painel de administração permite editar o saldo de pixels e o limite máximo de pixels de qualquer usuário diretamente pela interface `/admin/users/`. Agora, ao editar pelo admin, os valores são sincronizados automaticamente com o Redis, garantindo que o saldo mostrado no mapa e no admin fiquem sempre iguais.
+
+Como funciona:
+- O admin altera o saldo/limite no Django (campo do usuário).
+- O sistema atualiza o Redis com os novos valores, mantendo o frontend (mapa) sincronizado.
+- Se o usuário não existir no banco, a alteração é feita apenas no Redis.
 
 Para persistir esses valores no banco, adicione os campos no model User:
 ```python
