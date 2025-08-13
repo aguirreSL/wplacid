@@ -329,7 +329,7 @@
             } else {
                 let colorDot = `<span style='display:inline-block;width:18px;height:18px;border-radius:50%;background:${info.color};border:1px solid #ccc;margin-right:8px;vertical-align:middle;'></span>`;
                 let author = info.author ? `<span style='color:#2176ff;font-weight:bold;'>${info.author}</span>` : '<span style="color:#888;">Desconhecido</span>';
-                box.innerHTML = `<b>Pixel:</b> ${info.lat}, ${info.lng}<br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
+                box.innerHTML = `<b>Pixel:</b> ${Number(info.lat).toFixed(1)}, ${Number(info.lng).toFixed(1)}<br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
             }
             box.style.display = 'block';
             setTimeout(() => { box.style.display = 'none'; }, 5000);
