@@ -115,7 +115,7 @@
 
         // Leaflet map
         const map = L.map('map', {
-          zoomSnap: 0.1,
+          zoomSnap: 1,
           zoomAnimation: true,
           wheelPxPerZoomLevel: 120
         }).setView([-20.348404, 57.552152], 12);
@@ -181,8 +181,8 @@
         // Carregamento dinâmico de pixels por região
         function loadPixelsForCurrentView() {
             const currentZoom = map.getZoom();
-            // Só carrega pixels se zoom >= gridZoom (aceita decimais)
-            if (currentZoom + 0.001 < gridZoom) { // margem para evitar flicker
+            // Só carrega pixels se zoom >= gridZoom (steps de 0.5)
+            if (currentZoom + 0.001 < gridZoom) {
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
                 return;
