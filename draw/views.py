@@ -38,12 +38,24 @@ def admin_users(request):
                 user_obj.max_pixels = int(max_pixels)
             user_obj.save()
             # Atualiza no Redis a partir do banco
-            async def update_redis():
+            async def update_redis_and_ws():
                 r = await get_redis()
                 user_key = f"user:{nickname}"
                 await r.hset(user_key, "pixels", user_obj.pixels)
                 await r.hset(user_key, "max_pixels", user_obj.max_pixels)
-            asyncio.run(update_redis())
+                # Broadcast via Channels para atualizar saldo do usuário
+                from channels.layers import get_channel_layer
+                channel_layer = get_channel_layer()
+                await channel_layer.group_send(
+                    "draw_canvas",
+                    {
+                        "type": "send_pixel_update",
+                        "nickname": nickname,
+                        "pixels": user_obj.pixels,
+                        "max_pixels": user_obj.max_pixels
+                    }
+                )
+            asyncio.run(update_redis_and_ws())
         except User.DoesNotExist:
             # Se não existe no banco, atualiza só no Redis
             async def update():

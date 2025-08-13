@@ -4,6 +4,14 @@ import os
 import redis.asyncio as aioredis
 
 class DrawConsumer(AsyncWebsocketConsumer):
+    async def send_pixel_update(self, event):
+        nickname = event.get("nickname")
+        pixels = event.get("pixels")
+        max_pixels = event.get("max_pixels")
+        # Só envia para o usuário correto
+        user_nick = self.scope["session"].get("nickname") if "session" in self.scope else None
+        if user_nick == nickname:
+            await self.send(text_data=json.dumps({"pixels": pixels, "max_pixels": max_pixels}))
     async def get_redis(self):
         redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
         return aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
