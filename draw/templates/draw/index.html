@@ -71,18 +71,18 @@
     const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
     window.ws = ws;
 
-        // Timer regressivo para próximo pixel
-        let timerSeconds = 15;
+        // Timer regressivo para próximo pixel (30 segundos - global)
+        let timerSeconds = 30;
         let timerInterval = null;
         function startPixelTimer() {
             clearInterval(timerInterval);
-            timerSeconds = 15;
+            timerSeconds = 30;
             document.getElementById('timer-count').textContent = timerSeconds;
             timerInterval = setInterval(() => {
                 timerSeconds--;
                 if (timerSeconds <= 0) {
-                    timerSeconds = 15;
-                    // Solicita saldo ao backend, que faz a recarga real
+                    timerSeconds = 30;
+                    // Solicita saldo ao backend, que reflete a recarga global
                     if (window.ws && window.ws.readyState === 1) {
                         window.ws.send(JSON.stringify({ action: 'get_pixels' }));
                     }

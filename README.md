@@ -178,6 +178,29 @@ E rodar:
 python create_superuser.py
 ```
 
+## Recarga Global de Pixels
+
+O sistema possui recarga automática global: todos os usuários recebem +1 pixel a cada 30 segundos, respeitando o limite máximo (`max_pixels`) de cada um.
+
+### Para desenvolvimento local:
+```bash
+# Terminal 1: Servidor principal
+daphne -b 0.0.0.0 -p 8000 core.asgi:application
+
+# Terminal 2: Recarga de pixels
+python manage.py pixel_recharge
+```
+
+### Para Railway:
+No comando de inicialização do serviço, use:
+```bash
+./start.sh
+```
+Ou alternativamente:
+```bash
+python manage.py pixel_recharge & daphne -b 0.0.0.0 -p 8000 core.asgi:application
+```
+
 ---
 
 ## Sobre a Comunidade
