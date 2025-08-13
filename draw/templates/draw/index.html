@@ -28,11 +28,12 @@
     {% endif %}
     <div id="map"></div>
     <!-- Botão Paint na lateral esquerda (vertical com letras corretas) -->
-    <button id="paint-btn" style="position:fixed;left:84px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:16px 12px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.2em;writing-mode:vertical-lr;text-orientation:upright;cursor:pointer;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;" title="Atalho: P">
-        <span style="font-size:1.4em;">🎨</span>
-        <span style="font-size:1em;letter-spacing:2px;">Paint</span>
-        <span style="font-size:0.7em;background:rgba(255,255,255,0.2);padding:2px 4px;border-radius:4px;">[P]</span>
+    <button id="paint-btn" style="position:fixed;left:84px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:16px 12px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.2em;cursor:pointer;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;" title="Atalho: P">
+    <span style="writing-mode:vertical-lr;text-orientation:upright;letter-spacing:2px;">
+        🎨 Paint<span style="font-size:0.7em;letter-spacing:0;">(p)</span>
+    </span>
     </button>
+
     
     <!-- Menu de cores na lateral esquerda, vertical -->
     <div id="color-menu" style="display:none;position:fixed;left:20px;top:50%;transform:translateY(-50%);z-index:1001;background:rgba(255,255,255,0.98);padding:16px 12px;border-radius:18px;box-shadow:0 2px 16px rgba(0,0,0,0.12);max-height:80vh;overflow-y:auto;">
@@ -70,7 +71,15 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
     // Inicializa WebSocket global (deve ser antes de qualquer uso de ws)
-    const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
+    // Detecta automaticamente se é local ou produção
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsHost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost' 
+        ? `${window.location.hostname}:${window.location.port}` 
+        : 'wplacid.up.railway.app';
+    const wsUrl = `${wsProtocol}//${wsHost}/ws/draw/`;
+    
+    console.log('Conectando WebSocket em:', wsUrl);
+    const ws = new WebSocket(wsUrl);
     window.ws = ws;
 
         // Timer global sincronizado - calcula tempo real até próxima recarga
