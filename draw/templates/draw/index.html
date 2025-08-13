@@ -114,7 +114,7 @@
         window.addEventListener('DOMContentLoaded', startGlobalPixelTimer);
 
         // Leaflet map
-        const map = L.map('map', { zoomSnap: 0.5, wheelPxPerZoomLevel: 80 }).setView([0, 0], 2);
+        const map = L.map('map', { zoomSnap: 0.5, wheelPxPerZoomLevel: 40 }).setView([0, 0], 2);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
