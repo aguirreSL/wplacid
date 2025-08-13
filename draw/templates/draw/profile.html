@@ -82,6 +82,7 @@
         <h2>Perfil</h2>
         <div class="info">Apelido do Xet: <span id="nickname">{{ nickname }}</span></div>
         <div class="info">Saldo de pixels: <span id="pixel-count">{{ pixels }}</span></div>
+        <div class="info">Balde de pixel: <span id="max-pixels">{{ max_pixels }}</span></div>
         <form method="post" action="/profile/">
             <label for="new_nickname">Novo Apelido:</label>
             <input type="text" id="new_nickname" name="new_nickname" maxlength="20">
