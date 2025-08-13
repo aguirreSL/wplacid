@@ -1,6 +1,7 @@
 # Bugs Corrigidos
 
 ## 13/08/2025
+- **WebSocket Handler Consolidado**: Corrigido bug crítico onde múltiplos handlers `ws.onmessage` causavam conflitos e exibiam `[object Object]` ao invés dos pixels. Agora há uma única função que processa todas as mensagens WebSocket.
 - **Performance crítica**: Sistema de carregamento dinâmico de pixels implementado. Agora os pixels são carregados apenas quando necessário (por região e zoom), eliminando o problema de carregar todos os pixels pintados de uma vez.
 - **Otimização de zoom**: Pixels só são exibidos do zoom máximo até 10 níveis abaixo. Com 11+ zoom out, os pixels desaparecem para melhor performance.
 - **Timer global sincronizado**: Timer de recarga de pixels agora é global e sincronizado entre todos os usuários, mostrando o tempo real até a próxima recarga.
@@ -233,6 +234,39 @@ Funcionamento:
 2. Ao navegar/dar zoom, pixels da região são solicitados via WebSocket
 3. Pixels ficam invisíveis com zoom muito distante (11+ níveis do máximo)
 4. Novos pixels pintados aparecem em tempo real normalmente
+
+## Scripts Utilitários
+
+### Migração de Usuários Redis → PostgreSQL
+Para migrar usuários existentes do Redis para PostgreSQL:
+```bash
+python migrate_redis_users_to_postgres.py
+```
+Este script:
+- Busca todos os usuários no Redis (`user:*`)
+- Cria contas correspondentes no PostgreSQL
+- Preserva saldo de pixels e limites máximos
+- Gera senha temporária padrão para todos
+
+### Arquivo start.sh
+Script de inicialização para produção que roda dois processos em paralelo:
+```bash
+#!/bin/bash
+# Recarga de pixels em background
+python manage.py pixel_recharge &
+# Servidor Django/Daphne
+daphne -b 0.0.0.0 -p 8000 core.asgi:application
+```
+
+## WebSocket Actions Disponíveis
+
+O sistema WebSocket suporta as seguintes ações:
+
+1. **get_pixels**: Consulta saldo atual do usuário
+2. **load_region**: Carrega pixels de uma região específica do mapa
+3. **get_pixel_info**: Consulta informações de um pixel específico (cor, autor)
+4. **Pintura individual**: Envio de lat/lng/color para pintar pixel
+5. **Pintura múltipla**: Envio de array de pixels para pintura em lote
 
 ---
 
