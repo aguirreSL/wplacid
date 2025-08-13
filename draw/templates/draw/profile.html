@@ -89,6 +89,10 @@
             <button type="submit">Salvar Alterações</button>
         </form>
         <a class="link" href="/">Voltar ao mapa</a>
+        <form method="post" action="/logout/" style="margin-top:18px;">
+            {% csrf_token %}
+            <button type="submit" style="background:#d32f2f;">Logout</button>
+        </form>
     </div>
 </body>
 </html>

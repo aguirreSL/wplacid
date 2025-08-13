@@ -180,4 +180,9 @@ def index(request):
         return int(pixels) if pixels else 1000
     pixels = asyncio.run(get_pixels())
     return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
+@csrf_exempt
+def logout(request):
+    from django.shortcuts import redirect
+    request.session.flush()
+    return redirect("/login/")
 
