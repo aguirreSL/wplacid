@@ -125,6 +125,32 @@
         const gridZoom = maxZoom - 10;
         const gridSizeMeters = 20;
 
+        // Sistema de coordenadas inteiras do grid
+        // Cada pixel tem 20 metros de lado
+        // Conversão: 1 grau ≈ 111km = 111000m
+        // Delta por pixel = 20m / 111000m ≈ 0.00018 graus
+        const PIXEL_SIZE_DEGREES = gridSizeMeters / 111000;
+        
+        // Converte lat/lng para coordenadas inteiras do grid
+        function latLngToGrid(lat, lng) {
+            const gridX = Math.round(lng / PIXEL_SIZE_DEGREES);
+            const gridY = Math.round(lat / PIXEL_SIZE_DEGREES);
+            return { x: gridX, y: gridY };
+        }
+        
+        // Converte coordenadas inteiras do grid para lat/lng
+        function gridToLatLng(gridX, gridY) {
+            const lat = gridY * PIXEL_SIZE_DEGREES;
+            const lng = gridX * PIXEL_SIZE_DEGREES;
+            return { lat, lng };
+        }
+        
+        // Snap para o grid usando coordenadas inteiras
+        function snapToGrid(latlng) {
+            const grid = latLngToGrid(latlng.lat, latlng.lng);
+            return gridToLatLng(grid.x, grid.y);
+        }
+
         let selectedCells = [];
         let initialPixelCount = null;
         let previewSquares = [];
@@ -147,21 +173,26 @@
             }
 
             const bounds = map.getBounds();
-            const regionKey = `${bounds.getNorth().toFixed(3)}_${bounds.getSouth().toFixed(3)}_${bounds.getEast().toFixed(3)}_${bounds.getWest().toFixed(3)}`;
+            
+            // Converte bounds para coordenadas inteiras do grid
+            const northWestGrid = latLngToGrid(bounds.getNorth(), bounds.getWest());
+            const southEastGrid = latLngToGrid(bounds.getSouth(), bounds.getEast());
+            
+            const regionKey = `${northWestGrid.x}_${northWestGrid.y}_${southEastGrid.x}_${southEastGrid.y}`;
             
             // Evita recarregar a mesma região
             if (loadedRegions.has(regionKey)) return;
             loadedRegions.add(regionKey);
 
-            // Solicita pixels da região visível
+            // Solicita pixels da região visível usando coordenadas inteiras
             if (window.ws && window.ws.readyState === 1) {
                 window.ws.send(JSON.stringify({
                     action: 'load_region',
                     bounds: {
-                        north: bounds.getNorth(),
-                        south: bounds.getSouth(),
-                        east: bounds.getEast(),
-                        west: bounds.getWest()
+                        north_x: northWestGrid.x,
+                        north_y: northWestGrid.y,
+                        south_x: southEastGrid.x,
+                        south_y: southEastGrid.y
                     }
                 }));
             }
@@ -177,13 +208,6 @@
             // Carrega pixels da visualização inicial
             setTimeout(loadPixelsForCurrentView, 500);
         };
-
-        function snapToGrid(latlng) {
-            const delta = gridSizeMeters / 111000;
-            const snappedLat = Math.round(latlng.lat / delta) * delta;
-            const snappedLng = Math.round(latlng.lng / delta) * delta;
-            return {lat: snappedLat, lng: snappedLng};
-        }
 
         // Paint button logic
         document.getElementById('paint-btn').onclick = function() {
@@ -294,8 +318,12 @@
                 alert('Selecione pelo menos um quadradinho no mapa para pintar!');
                 return;
             }
-            // Envia todos os pixels juntos
-            ws.send(JSON.stringify({ pixels: selectedCells, color: color }));
+            // Converte todos os pixels para coordenadas inteiras antes de enviar
+            const gridPixels = selectedCells.map(cell => {
+                const grid = latLngToGrid(cell.lat, cell.lng);
+                return { x: grid.x, y: grid.y };
+            });
+            ws.send(JSON.stringify({ pixels: gridPixels, color: color }));
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
             // Subtrai saldo ao confirmar pintura
@@ -323,7 +351,9 @@
         }
 
         function sendDraw(latlng, color) {
-            ws.send(JSON.stringify({ lat: latlng.lat, lng: latlng.lng, color: color }));
+            // Converte para coordenadas inteiras antes de enviar
+            const grid = latLngToGrid(latlng.lat, latlng.lng);
+            ws.send(JSON.stringify({ x: grid.x, y: grid.y, color: color }));
         }
 
         // Store drawn squares to control their visibility and size
@@ -347,7 +377,12 @@
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
-                    let square = L.rectangle(getSquareBounds(pixel.lat, pixel.lng, size), {
+                    // Converte coordenadas inteiras de volta para lat/lng
+                    const latLng = pixel.x !== undefined && pixel.y !== undefined ? 
+                        gridToLatLng(pixel.x, pixel.y) : 
+                        { lat: pixel.lat, lng: pixel.lng }; // fallback para formato antigo
+                    
+                    let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
                         color: pixel.color,
                         weight: 2,
                         fillOpacity: 0.9,
@@ -362,10 +397,17 @@
             }
             
             // Desenha pixel pintado individualmente
-            if (data.lat !== undefined && data.lng !== undefined && data.color) {
+            if ((data.lat !== undefined && data.lng !== undefined) || (data.x !== undefined && data.y !== undefined)) {
+                if (!data.color) return; // Só processa se tiver cor
+                
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 10;
                 const size = 20;
+                
+                // Converte coordenadas (suporta tanto formato antigo lat/lng quanto novo x/y)
+                const latLng = data.x !== undefined && data.y !== undefined ? 
+                    gridToLatLng(data.x, data.y) : 
+                    { lat: data.lat, lng: data.lng };
                 
                 // Remove overlay apenas se cor for 'transparent'
                 if (data.color === 'transparent') {
@@ -373,14 +415,14 @@
                         const obj = drawnSquares[i];
                         const bounds = obj.layer.getBounds();
                         const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
-                        if (Math.abs(center[0]-data.lat)<0.0000001 && Math.abs(center[1]-data.lng)<0.0000001) {
+                        if (Math.abs(center[0]-latLng.lat)<0.0000001 && Math.abs(center[1]-latLng.lng)<0.0000001) {
                             map.removeLayer(obj.layer);
                             drawnSquares.splice(i,1);
                         }
                     }
                 }
                 
-                let square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
+                let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
                     color: data.color === 'transparent' ? '#ccc' : data.color,
                     weight: 2,
                     fillOpacity: data.color === 'transparent' ? 0 : 0.9,
@@ -404,8 +446,25 @@
             }
             
             // Exibe informações do pixel clicado
-            if (data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
-                showPixelInfoBox(data);
+            if ((data.lat !== undefined && data.lng !== undefined) || (data.x !== undefined && data.y !== undefined)) {
+                if (data.color || data.not_painted) {
+                    // Converte coordenadas para exibição (suporta ambos os formatos)
+                    const latLng = data.x !== undefined && data.y !== undefined ? 
+                        gridToLatLng(data.x, data.y) : 
+                        { lat: data.lat, lng: data.lng };
+                    
+                    // Cria objeto padronizado para showPixelInfoBox
+                    const pixelInfo = {
+                        lat: latLng.lat,
+                        lng: latLng.lng,
+                        x: data.x !== undefined ? data.x : latLngToGrid(data.lat, data.lng).x,
+                        y: data.y !== undefined ? data.y : latLngToGrid(data.lat, data.lng).y,
+                        color: data.color,
+                        author: data.author,
+                        not_painted: data.not_painted
+                    };
+                    showPixelInfoBox(pixelInfo);
+                }
             }
         };
 
@@ -450,11 +509,12 @@
         function showPixelInfoBox(info) {
             const box = document.getElementById('pixel-info-box');
             if (info.not_painted) {
-                box.innerHTML = `<b>Pixel:</b> ${info.lat}, ${info.lng}<br><span style='color:#888;'>Não pintado</span>`;
+                // Mostra coordenadas inteiras do grid + lat/lng
+                box.innerHTML = `<b>Pixel:</b> (${info.x}, ${info.y})<br><span style='font-size:0.9em;color:#666;'>Lat/Lng: ${info.lat.toFixed(4)}, ${info.lng.toFixed(4)}</span><br><span style='color:#888;'>Não pintado</span>`;
             } else {
                 let colorDot = `<span style='display:inline-block;width:18px;height:18px;border-radius:50%;background:${info.color};border:1px solid #ccc;margin-right:8px;vertical-align:middle;'></span>`;
                 let author = info.author ? `<span style='color:#2176ff;font-weight:bold;'>${info.author}</span>` : '<span style="color:#888;">Desconhecido</span>';
-                box.innerHTML = `<b>Pixel:</b> ${Number(info.lat).toFixed(1)}, ${Number(info.lng).toFixed(1)}<br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
+                box.innerHTML = `<b>Pixel:</b> (${info.x}, ${info.y})<br><span style='font-size:0.9em;color:#666;'>Lat/Lng: ${info.lat.toFixed(4)}, ${info.lng.toFixed(4)}</span><br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
             }
             box.style.display = 'block';
             setTimeout(() => { box.style.display = 'none'; }, 5000);
@@ -467,7 +527,9 @@
             const currentZoom = map.getZoom();
             if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 11) {
                 if (window.ws) {
-                    ws.send(JSON.stringify({ action: 'get_pixel_info', lat: cell.lat, lng: cell.lng }));
+                    // Converte para coordenadas inteiras para consulta
+                    const grid = latLngToGrid(cell.lat, cell.lng);
+                    ws.send(JSON.stringify({ action: 'get_pixel_info', x: grid.x, y: grid.y }));
                 }
             }
         });

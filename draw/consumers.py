@@ -4,6 +4,27 @@ import os
 import redis.asyncio as aioredis
 
 class DrawConsumer(AsyncWebsocketConsumer):
+    # Sistema de coordenadas inteiras do grid
+    # Cada pixel tem 20 metros de lado
+    # Conversão: 1 grau ≈ 111km = 111000m
+    # Delta por pixel = 20m / 111000m ≈ 0.00018 graus
+    PIXEL_SIZE_DEGREES = 20 / 111000
+    
+    def lat_lng_to_grid(self, lat, lng):
+        """Converte lat/lng para coordenadas inteiras do grid"""
+        grid_x = round(lng / self.PIXEL_SIZE_DEGREES)
+        grid_y = round(lat / self.PIXEL_SIZE_DEGREES)
+        return grid_x, grid_y
+    
+    def grid_to_lat_lng(self, grid_x, grid_y):
+        """Converte coordenadas inteiras do grid para lat/lng"""
+        lat = grid_y * self.PIXEL_SIZE_DEGREES
+        lng = grid_x * self.PIXEL_SIZE_DEGREES
+        return lat, lng
+    
+    def grid_key(self, grid_x, grid_y):
+        """Cria chave do Redis para coordenadas do grid"""
+        return f"{grid_x},{grid_y}"
     async def send_pixel_update(self, event):
         nickname = event.get("nickname")
         pixels = event.get("pixels")
@@ -49,23 +70,58 @@ class DrawConsumer(AsyncWebsocketConsumer):
                 await self.send(text_data=json.dumps({"error": "Bounds não fornecidos."}))
                 return
             
-            # bounds = {"north": lat, "south": lat, "east": lng, "west": lng}
-            north = float(bounds.get("north", 0))
-            south = float(bounds.get("south", 0))
-            east = float(bounds.get("east", 0))
-            west = float(bounds.get("west", 0))
+            # Suporte tanto para formato antigo (lat/lng) quanto novo (coordenadas inteiras)
+            if "north_x" in bounds and "north_y" in bounds:
+                # Novo formato: coordenadas inteiras
+                north_x = int(bounds.get("north_x", 0))
+                north_y = int(bounds.get("north_y", 0))
+                south_x = int(bounds.get("south_x", 0))
+                south_y = int(bounds.get("south_y", 0))
+                
+                # Garante que min <= max para cada eixo
+                min_x, max_x = min(north_x, south_x), max(north_x, south_x)
+                min_y, max_y = min(north_y, south_y), max(north_y, south_y)
+            else:
+                # Formato antigo: converte lat/lng para coordenadas inteiras
+                north = float(bounds.get("north", 0))
+                south = float(bounds.get("south", 0))
+                east = float(bounds.get("east", 0))
+                west = float(bounds.get("west", 0))
+                
+                north_x, north_y = self.lat_lng_to_grid(north, west)
+                south_x, south_y = self.lat_lng_to_grid(south, east)
+                min_x, max_x = min(north_x, south_x), max(north_x, south_x)
+                min_y, max_y = min(north_y, south_y), max(north_y, south_y)
             
-            # Busca pixels na região
+            # Busca pixels na região usando coordenadas inteiras
             grid = await redis.hgetall("pixel_grid")
             region_pixels = []
             
             for key, color in grid.items():
                 try:
-                    lat, lng = key.split(",")
-                    lat, lng = float(lat), float(lng)
-                    # Verifica se está dentro da região
-                    if south <= lat <= north and west <= lng <= east:
-                        region_pixels.append({"lat": lat, "lng": lng, "color": color})
+                    # Tenta primeiro formato novo (x,y) depois antigo (lat,lng)
+                    if "," in key:
+                        parts = key.split(",")
+                        if len(parts) == 2:
+                            # Detecta se é coordenada inteira ou decimal
+                            if "." in parts[0] or "." in parts[1]:
+                                # Formato antigo: lat,lng
+                                lat, lng = float(parts[0]), float(parts[1])
+                                grid_x, grid_y = self.lat_lng_to_grid(lat, lng)
+                            else:
+                                # Formato novo: x,y
+                                grid_x, grid_y = int(parts[0]), int(parts[1])
+                                lat, lng = self.grid_to_lat_lng(grid_x, grid_y)
+                            
+                            # Verifica se está dentro da região
+                            if min_x <= grid_x <= max_x and min_y <= grid_y <= max_y:
+                                region_pixels.append({
+                                    "x": grid_x, 
+                                    "y": grid_y, 
+                                    "lat": lat, 
+                                    "lng": lng, 
+                                    "color": color
+                                })
                 except (ValueError, TypeError):
                     continue
             
@@ -77,18 +133,39 @@ class DrawConsumer(AsyncWebsocketConsumer):
             return
         # Consulta informações de um pixel
         if data.get("action") == "get_pixel_info":
-            lat = data.get("lat")
-            lng = data.get("lng")
-            if lat is None or lng is None:
+            # Suporte tanto para formato antigo (lat/lng) quanto novo (x/y)
+            if "x" in data and "y" in data:
+                # Novo formato: coordenadas inteiras
+                grid_x = int(data.get("x"))
+                grid_y = int(data.get("y"))
+                key = self.grid_key(grid_x, grid_y)
+                lat, lng = self.grid_to_lat_lng(grid_x, grid_y)
+            elif "lat" in data and "lng" in data:
+                # Formato antigo: lat/lng
+                lat = data.get("lat")
+                lng = data.get("lng")
+                grid_x, grid_y = self.lat_lng_to_grid(lat, lng)
+                key = f"{lat},{lng}"  # Mantém compatibilidade com formato antigo
+            else:
                 await self.send(text_data=json.dumps({"error": "Coordenada inválida."}))
                 return
-            key = f"{lat},{lng}"
+            
             color = await redis.hget("pixel_grid", key)
             author = await redis.hget(f"pixel_author", key)
+            
+            response_data = {
+                "x": grid_x,
+                "y": grid_y,
+                "lat": lat,
+                "lng": lng
+            }
+            
             if color:
-                await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "color": color, "author": author}))
+                response_data.update({"color": color, "author": author})
             else:
-                await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "not_painted": True}))
+                response_data["not_painted"] = True
+                
+            await self.send(text_data=json.dumps(response_data))
             return
         # Lógica de pintura múltipla
         pixels_to_paint = []
@@ -96,11 +173,20 @@ class DrawConsumer(AsyncWebsocketConsumer):
             pixels_to_paint = data["pixels"]
             color = data.get("color", "#ff0000")
         else:
-            lat = data.get("lat")
-            lng = data.get("lng")
-            color = data.get("color", "#ff0000")
-            if lat is not None and lng is not None:
+            # Suporte tanto para formato antigo (lat/lng) quanto novo (x/y)
+            if "x" in data and "y" in data:
+                # Novo formato: coordenadas inteiras
+                grid_x = int(data.get("x"))
+                grid_y = int(data.get("y"))
+                pixels_to_paint = [{"x": grid_x, "y": grid_y}]
+            elif "lat" in data and "lng" in data:
+                # Formato antigo: lat/lng
+                lat = data.get("lat")
+                lng = data.get("lng")
                 pixels_to_paint = [{"lat": lat, "lng": lng}]
+            
+            color = data.get("color", "#ff0000")
+            
         if not pixels_to_paint or not color or not nickname:
             return
         # Lógica de pixels
@@ -137,11 +223,24 @@ class DrawConsumer(AsyncWebsocketConsumer):
         painted_cells = []
         for px in pixels_to_paint:
             try:
-                lat = float(px["lat"])
-                lng = float(px["lng"])
+                # Suporte tanto para formato antigo (lat/lng) quanto novo (x/y)
+                if "x" in px and "y" in px:
+                    # Novo formato: coordenadas inteiras
+                    grid_x = int(px["x"])
+                    grid_y = int(px["y"])
+                    key = self.grid_key(grid_x, grid_y)
+                    lat, lng = self.grid_to_lat_lng(grid_x, grid_y)
+                elif "lat" in px and "lng" in px:
+                    # Formato antigo: lat/lng (ainda suportado)
+                    lat = float(px["lat"])
+                    lng = float(px["lng"])
+                    grid_x, grid_y = self.lat_lng_to_grid(lat, lng)
+                    key = f"{lat},{lng}"  # Mantém compatibilidade
+                else:
+                    continue
             except (TypeError, ValueError, KeyError):
                 continue
-            key = f"{lat},{lng}"
+                
             if color == "transparent":
                 await redis.hdel("pixel_grid", key)
                 await redis.hdel("pixel_author", key)
@@ -150,11 +249,14 @@ class DrawConsumer(AsyncWebsocketConsumer):
                 await redis.hset("pixel_grid", key, color)
                 await redis.hset("pixel_author", key, nickname)
                 painted_cells.append(key)
-            # Repassa para todos no grupo
+                
+            # Repassa para todos no grupo (usa coordenadas inteiras quando possível)
             await self.channel_layer.group_send(
                 self.room_group_name,
                 {
                     'type': 'draw_event',
+                    'x': grid_x,
+                    'y': grid_y,
                     'lat': lat,
                     'lng': lng,
                     'color': color,
@@ -165,7 +267,10 @@ class DrawConsumer(AsyncWebsocketConsumer):
 
     async def draw_event(self, event):
         print(f"[DrawConsumer] draw_event called: {event}")
+        # Envia tanto coordenadas inteiras quanto lat/lng para compatibilidade
         await self.send(text_data=json.dumps({
+            'x': event.get('x'),
+            'y': event.get('y'),
             'lat': event.get('lat'),
             'lng': event.get('lng'),
             'color': event.get('color', '#ff0000'),
