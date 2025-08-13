@@ -138,11 +138,57 @@
         const gridSizeMeters = 20;
 
         let selectedCells = [];
-    let initialPixelCount = null;
+        let initialPixelCount = null;
         let previewSquares = [];
         let selecting = false;
         let spaceSelecting = false;
         let colorMenuOpen = false;
+        let loadedRegions = new Set(); // Cache de regiões já carregadas
+        let drawnSquares = []; // Movido para cá para estar no escopo global
+
+        // Carregamento dinâmico de pixels por região
+        function loadPixelsForCurrentView() {
+            const currentZoom = map.getZoom();
+            
+            // Só carrega pixels se zoom >= maxZoom - 10
+            if (currentZoom < gridZoom) {
+                // Remove todos os pixels se zoom muito baixo
+                drawnSquares.forEach(obj => map.removeLayer(obj.layer));
+                drawnSquares = [];
+                return;
+            }
+
+            const bounds = map.getBounds();
+            const regionKey = `${bounds.getNorth().toFixed(3)}_${bounds.getSouth().toFixed(3)}_${bounds.getEast().toFixed(3)}_${bounds.getWest().toFixed(3)}`;
+            
+            // Evita recarregar a mesma região
+            if (loadedRegions.has(regionKey)) return;
+            loadedRegions.add(regionKey);
+
+            // Solicita pixels da região visível
+            if (window.ws && window.ws.readyState === 1) {
+                window.ws.send(JSON.stringify({
+                    action: 'load_region',
+                    bounds: {
+                        north: bounds.getNorth(),
+                        south: bounds.getSouth(),
+                        east: bounds.getEast(),
+                        west: bounds.getWest()
+                    }
+                }));
+            }
+        }
+
+        // Eventos do mapa para carregamento dinâmico
+        map.on('zoomend moveend', loadPixelsForCurrentView);
+        
+        // Carrega pixels iniciais após conectar WebSocket
+        ws.onopen = function() {
+            document.getElementById('ws-status').textContent = 'WebSocket conectado';
+            document.getElementById('ws-status').style.color = 'green';
+            // Carrega pixels da visualização inicial
+            setTimeout(loadPixelsForCurrentView, 500);
+        };
 
         function snapToGrid(latlng) {
             const delta = gridSizeMeters / 111000;
@@ -293,10 +339,32 @@
         }
 
         // Store drawn squares to control their visibility and size
-        const drawnSquares = [];
+        // const drawnSquares = []; // Removido - já declarado no escopo global
         ws.onmessage = function(e) {
             const data = JSON.parse(e.data);
             console.log('[WS] Mensagem recebida:', data);
+            
+            // Handler para pixels carregados por região
+            if (data.action === 'region_pixels' && data.pixels) {
+                const maxZoom = map.getMaxZoom();
+                const minVisibleZoom = maxZoom - 10;
+                const size = 20;
+                
+                data.pixels.forEach(pixel => {
+                    let square = L.rectangle(getSquareBounds(pixel.lat, pixel.lng, size), {
+                        color: pixel.color,
+                        weight: 2,
+                        fillOpacity: 0.9,
+                        opacity: 1,
+                        interactive: false
+                    });
+                    square.addTo(map);
+                    drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
+                });
+                updateSquareVisibility();
+                return;
+            }
+            
             if (data.lat && data.lng) {
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 10;

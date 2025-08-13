@@ -21,17 +21,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
         self.room_group_name = "draw_" + self.room_name
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
         await self.accept()
-        # Ao conectar, envie o grid salvo
-        redis = await self.get_redis()
-        grid = await redis.hgetall("pixel_grid")
-        for key, color in grid.items():
-            try:
-                lat, lng = key.split(",")
-                lat = float(lat)
-                lng = float(lng)
-            except (ValueError, TypeError):
-                continue
-            await self.send(text_data=json.dumps({"lat": lat, "lng": lng, "color": color}))
+        # Não carrega todos os pixels automaticamente - será carregado por região/zoom
 
     async def disconnect(self, close_code):
         print("[DrawConsumer] disconnect called")
@@ -51,6 +41,39 @@ class DrawConsumer(AsyncWebsocketConsumer):
             user_key = f"user:{nickname}"
             pixels = await redis.hget(user_key, "pixels")
             await self.send(text_data=json.dumps({"pixels": int(pixels) if pixels else 1000}))
+            return
+        # Carrega pixels de uma região específica
+        if data.get("action") == "load_region":
+            bounds = data.get("bounds")
+            if not bounds:
+                await self.send(text_data=json.dumps({"error": "Bounds não fornecidos."}))
+                return
+            
+            # bounds = {"north": lat, "south": lat, "east": lng, "west": lng}
+            north = float(bounds.get("north", 0))
+            south = float(bounds.get("south", 0))
+            east = float(bounds.get("east", 0))
+            west = float(bounds.get("west", 0))
+            
+            # Busca pixels na região
+            grid = await redis.hgetall("pixel_grid")
+            region_pixels = []
+            
+            for key, color in grid.items():
+                try:
+                    lat, lng = key.split(",")
+                    lat, lng = float(lat), float(lng)
+                    # Verifica se está dentro da região
+                    if south <= lat <= north and west <= lng <= east:
+                        region_pixels.append({"lat": lat, "lng": lng, "color": color})
+                except (ValueError, TypeError):
+                    continue
+            
+            # Envia pixels da região em lote
+            await self.send(text_data=json.dumps({
+                "action": "region_pixels",
+                "pixels": region_pixels
+            }))
             return
         # Consulta informações de um pixel
         if data.get("action") == "get_pixel_info":

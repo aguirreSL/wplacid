@@ -1,7 +1,12 @@
 # Bugs Corrigidos
 
 ## 13/08/2025
-- Correção: saldo de pixels agora é recarregado automaticamente a cada 15 segundos (intervalo ajustado no frontend).
+- **Performance crítica**: Sistema de carregamento dinâmico de pixels implementado. Agora os pixels são carregados apenas quando necessário (por região e zoom), eliminando o problema de carregar todos os pixels pintados de uma vez.
+- **Otimização de zoom**: Pixels só são exibidos do zoom máximo até 10 níveis abaixo. Com 11+ zoom out, os pixels desaparecem para melhor performance.
+- **Timer global sincronizado**: Timer de recarga de pixels agora é global e sincronizado entre todos os usuários, mostrando o tempo real até a próxima recarga.
+- **Intervalo ajustado**: Recarga de pixels alterada de 15 para 30 segundos por decisão de balanceamento.
+- **Deploy Railway**: Sistema de recarga automática configurado para funcionar em produção com processo em background.
+- Correção: saldo de pixels agora é recarregado automaticamente a cada 30 segundos (intervalo ajustado no frontend).
 - O balde de pixel (max_pixels) é atualizado dinamicamente na interface do usuário.
 - Ajustes em draw/templates/draw/index.html e draw/views.py para garantir sincronização e exibição dos valores em tempo real.
 
@@ -47,7 +52,15 @@
 
 ## Resumo Técnico
 
-WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. O sistema suporta saldo dinâmico de pixels, seleção múltipla, painel admin, e recarga automática de pixels.
+WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. 
+
+**Principais funcionalidades:**
+- Saldo dinâmico de pixels com recarga global automática (30s)
+- Sistema de carregamento dinâmico por região/zoom para performance
+- Seleção múltipla de pixels e preview em tempo real
+- Timer global sincronizado entre todos os usuários
+- Painel admin completo para gestão de usuários
+- WebSocket para comunicação em tempo real
 
 Principais tecnologias:
 - Django 5.2.5
@@ -69,10 +82,15 @@ WPlacidoso.xet permite que usuários pintem quadrados de 20x20 metros em um grid
 ## Funcionalidades
 - Cadastro e login de usuários (Apelido do Xet + Senha)
 - Perfil para editar apelido e senha
-- Limite de pixels por usuário (recarrega automaticamente)
+- Limite de pixels por usuário (recarrega automaticamente a cada 30s)
+- **Carregamento dinâmico**: Pixels carregados apenas por região visível e zoom
+- **Performance otimizada**: Não carrega todos os pixels de uma vez
 - Pintura colaborativa em tempo real
+- Seleção múltipla de pixels (segure espaço)
+- Preview colorido antes de confirmar
+- Timer global sincronizado entre usuários
 - Visualização do mapa com grid interativo
-- Administração de usuários (em desenvolvimento)
+- Administração completa de usuários
 
 
 ## Instalação Local e Produção (Railway)
@@ -180,7 +198,7 @@ python create_superuser.py
 
 ## Recarga Global de Pixels
 
-O sistema possui recarga automática global: todos os usuários recebem +1 pixel a cada 30 segundos, respeitando o limite máximo (`max_pixels`) de cada um.
+O sistema possui recarga automática global: todos os usuários recebem +1 pixel a cada 30 segundos, respeitando o limite máximo (`max_pixels`) de cada um. O timer é sincronizado globalmente, mostrando o tempo real até a próxima recarga.
 
 ### Para desenvolvimento local:
 ```bash
@@ -192,7 +210,7 @@ python manage.py pixel_recharge
 ```
 
 ### Para Railway:
-No comando de inicialização do serviço, use:
+O sistema está configurado com o arquivo `start.sh` que roda ambos os processos:
 ```bash
 ./start.sh
 ```
@@ -200,6 +218,21 @@ Ou alternativamente:
 ```bash
 python manage.py pixel_recharge & daphne -b 0.0.0.0 -p 8000 core.asgi:application
 ```
+
+## Sistema de Carregamento Dinâmico
+
+Para otimizar performance com muitos pixels pintados, o sistema implementa carregamento dinâmico:
+
+- **Carregamento por região**: Pixels são carregados apenas para a área visível do mapa
+- **Zoom inteligente**: Pixels só aparecem do zoom máximo até 10 níveis abaixo
+- **Cache de região**: Evita recarregar a mesma área múltiplas vezes
+- **Performance**: Elimina o problema de carregar milhares de pixels de uma vez
+
+Funcionamento:
+1. Ao conectar, nenhum pixel é carregado automaticamente
+2. Ao navegar/dar zoom, pixels da região são solicitados via WebSocket
+3. Pixels ficam invisíveis com zoom muito distante (11+ níveis do máximo)
+4. Novos pixels pintados aparecem em tempo real normalmente
 
 ---
 
