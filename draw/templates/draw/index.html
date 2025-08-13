@@ -385,15 +385,20 @@
             if (data.pixels !== undefined) {
                 document.getElementById('pixel-count').textContent = data.pixels;
             }
+            // Atualiza balde de pixel (max_pixels) se existir elemento
+            if (data.max_pixels !== undefined) {
+                var el = document.getElementById('max-pixels');
+                if (el) el.textContent = data.max_pixels;
+            }
             // Exibe info do pixel apenas se menu Paint estiver fechado (consulta) e zoom máximo
             if (!colorMenuOpen && map.getZoom() >= map.getMaxZoom() - 11 && data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
                 showPixelInfoBox(data);
             }
         };
-        // Solicita atualização de pixels a cada 5s
+        // Solicita atualização de pixels e balde de pixel a cada 15s
         setInterval(function() {
             ws.send(JSON.stringify({ action: 'get_pixels' }));
-        }, 5000);
+        }, 15000);
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {

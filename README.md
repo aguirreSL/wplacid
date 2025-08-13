@@ -1,5 +1,10 @@
 # Bugs Corrigidos
 
+## 13/08/2025
+- Correção: saldo de pixels agora é recarregado automaticamente a cada 15 segundos (intervalo ajustado no frontend).
+- O balde de pixel (max_pixels) é atualizado dinamicamente na interface do usuário.
+- Ajustes em draw/templates/draw/index.html e draw/views.py para garantir sincronização e exibição dos valores em tempo real.
+
 
 ## 12/08/2025
 - Seleção única com menu fechado, múltipla com menu aberto.

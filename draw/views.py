@@ -39,10 +39,12 @@ def admin_users(request):
             user_obj.save()
             # Atualiza no Redis a partir do banco
             async def update_redis_and_ws():
+                import time
                 r = await get_redis()
                 user_key = f"user:{nickname}"
                 await r.hset(user_key, "pixels", user_obj.pixels)
                 await r.hset(user_key, "max_pixels", user_obj.max_pixels)
+                await r.hset(user_key, "last_recharge", int(time.time()))
                 # Broadcast via Channels para atualizar saldo do usuário
                 from channels.layers import get_channel_layer
                 channel_layer = get_channel_layer()
