@@ -99,18 +99,6 @@
         }
         // Inicia timer ao carregar página
         window.addEventListener('DOMContentLoaded', startGlobalPixelTimer);
-        // Reinicia timer ao receber saldo real do backend
-        ws.onmessage = (function(orig) {
-            return function(e) {
-                if (orig) orig.call(this, e);
-                let data;
-                try { data = JSON.parse(e.data); } catch (err) { return; }
-                if (data.pixels !== undefined) {
-                    // Não reinicia timer, mantém sincronia global
-                    // startGlobalPixelTimer();
-                }
-            }
-        })(ws.onmessage);
 
         // Leaflet map
         const map = L.map('map').setView([0, 0], 2);
@@ -340,8 +328,16 @@
 
         // Store drawn squares to control their visibility and size
         // const drawnSquares = []; // Removido - já declarado no escopo global
+
+        // Consolidado: WebSocket message handler único
         ws.onmessage = function(e) {
-            const data = JSON.parse(e.data);
+            let data;
+            try {
+                data = JSON.parse(e.data);
+            } catch (err) {
+                console.error('Erro ao parsear mensagem WS:', e.data);
+                return;
+            }
             console.log('[WS] Mensagem recebida:', data);
             
             // Handler para pixels carregados por região
@@ -365,10 +361,12 @@
                 return;
             }
             
-            if (data.lat && data.lng) {
+            // Desenha pixel pintado individualmente
+            if (data.lat !== undefined && data.lng !== undefined && data.color) {
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 10;
                 const size = 20;
+                
                 // Remove overlay apenas se cor for 'transparent'
                 if (data.color === 'transparent') {
                     for (let i = drawnSquares.length-1; i >= 0; i--) {
@@ -381,8 +379,8 @@
                         }
                     }
                 }
-                let square;
-                square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
+                
+                let square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
                     color: data.color === 'transparent' ? '#ccc' : data.color,
                     weight: 2,
                     fillOpacity: data.color === 'transparent' ? 0 : 0.9,
@@ -393,10 +391,19 @@
                 drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
                 updateSquareVisibility();
             }
-            // ...continua lógica de pixel e desenho...
+            
+            // Atualiza saldo de pixels
             if (data.pixels !== undefined) {
                 document.getElementById('pixel-count').textContent = data.pixels;
             }
+            
+            // Atualiza balde de pixel (max_pixels) se existir elemento
+            if (data.max_pixels !== undefined) {
+                var el = document.getElementById('max-pixels');
+                if (el) el.textContent = data.max_pixels;
+            }
+            
+            // Exibe informações do pixel clicado
             if (data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
                 showPixelInfoBox(data);
             }
@@ -465,50 +472,6 @@
             }
         });
 
-        // Recebe info do pixel via WebSocket
-        ws.onmessage = function(e) {
-            let data;
-            try {
-                data = JSON.parse(e.data);
-            } catch (err) {
-                console.error('Erro ao parsear mensagem WS:', e.data);
-                return;
-            }
-            console.log('[WS] Mensagem recebida:', data);
-            // Desenha pixel pintado
-            if (data.lat !== undefined && data.lng !== undefined && data.color) {
-                const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 10;
-                const size = 20;
-                let square = L.rectangle(getSquareBounds(data.lat, data.lng, size), {
-                    color: data.color,
-                    weight: 2,
-                    fillOpacity: 1,
-                    opacity: 1,
-                    interactive: false
-                });
-                square.addTo(map);
-                drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
-                updateSquareVisibility();
-            }
-            // Atualiza saldo
-            if (data.pixels !== undefined) {
-                document.getElementById('pixel-count').textContent = data.pixels;
-            }
-            // Atualiza balde de pixel (max_pixels) se existir elemento
-            if (data.max_pixels !== undefined) {
-                var el = document.getElementById('max-pixels');
-                if (el) el.textContent = data.max_pixels;
-            }
-            // Exibe info do pixel apenas se menu Paint estiver fechado (consulta) e zoom máximo
-            if (!colorMenuOpen && map.getZoom() >= map.getMaxZoom() - 11 && data.lat !== undefined && data.lng !== undefined && (data.color || data.not_painted)) {
-                showPixelInfoBox(data);
-            }
-        };
-        // Solicita atualização de pixels e balde de pixel a cada 15s
-        setInterval(function() {
-            ws.send(JSON.stringify({ action: 'get_pixels' }));
-        }, 15000);
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
