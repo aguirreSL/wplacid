@@ -5,18 +5,18 @@ from django.core.management.base import BaseCommand
 import redis.asyncio as aioredis
 
 class Command(BaseCommand):
-    help = 'Executa recarga global de pixels a cada 30 segundos para todos os usuários'
+    help = 'Executa recarga global de pixels a cada 15 segundos para todos os usuários'
 
     async def pixel_recharge_loop(self):
         """
-        Recarrega automaticamente 1 pixel para todos os usuários a cada 30 segundos,
+        Recarrega automaticamente 1 pixel para todos os usuários a cada 15 segundos,
         respeitando o limite máximo (max_pixels) de cada usuário.
         """
         redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
         r = aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
-        
-        self.stdout.write(self.style.SUCCESS("[PIXEL RECHARGE] Iniciando recarga global de pixels a cada 30 segundos..."))
-        
+
+        self.stdout.write(self.style.SUCCESS("[PIXEL RECHARGE] Iniciando recarga global de pixels a cada 15 segundos..."))
+
         while True:
             try:
                 keys = await r.keys("user:*")
@@ -51,8 +51,8 @@ class Command(BaseCommand):
                 
             except Exception as e:
                 self.stdout.write(self.style.ERROR(f"[PIXEL RECHARGE] Erro: {e}"))
-            
-            await asyncio.sleep(30)  # 30 segundos
+
+            await asyncio.sleep(15)  # 15 segundos
 
     def handle(self, *args, **options):
         asyncio.run(self.pixel_recharge_loop())
