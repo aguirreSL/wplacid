@@ -71,27 +71,34 @@
     const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
     window.ws = ws;
 
-        // Timer regressivo para próximo pixel (30 segundos - global)
-        let timerSeconds = 30;
+        // Timer global sincronizado - calcula tempo real até próxima recarga
         let timerInterval = null;
-        function startPixelTimer() {
+        function startGlobalPixelTimer() {
             clearInterval(timerInterval);
-            timerSeconds = 30;
-            document.getElementById('timer-count').textContent = timerSeconds;
-            timerInterval = setInterval(() => {
-                timerSeconds--;
-                if (timerSeconds <= 0) {
-                    timerSeconds = 30;
-                    // Solicita saldo ao backend, que reflete a recarga global
-                    if (window.ws && window.ws.readyState === 1) {
-                        window.ws.send(JSON.stringify({ action: 'get_pixels' }));
-                    }
+            
+            function updateTimer() {
+                // Calcula segundos desde epoch, módulo 30 = tempo desde última recarga
+                const now = Math.floor(Date.now() / 1000);
+                const timeFromLastRecharge = now % 30;
+                const timeToNextRecharge = 30 - timeFromLastRecharge;
+                
+                document.getElementById('timer-count').textContent = timeToNextRecharge;
+                
+                // Quando chegar a 0, solicita o saldo atualizado
+                if (timeToNextRecharge === 1) {
+                    setTimeout(() => {
+                        if (window.ws && window.ws.readyState === 1) {
+                            window.ws.send(JSON.stringify({ action: 'get_pixels' }));
+                        }
+                    }, 1000); // Solicita após 1 segundo (quando a recarga acontecer)
                 }
-                document.getElementById('timer-count').textContent = timerSeconds;
-            }, 1000);
+            }
+            
+            updateTimer(); // Atualiza imediatamente
+            timerInterval = setInterval(updateTimer, 1000);
         }
         // Inicia timer ao carregar página
-        window.addEventListener('DOMContentLoaded', startPixelTimer);
+        window.addEventListener('DOMContentLoaded', startGlobalPixelTimer);
         // Reinicia timer ao receber saldo real do backend
         ws.onmessage = (function(orig) {
             return function(e) {
@@ -99,7 +106,8 @@
                 let data;
                 try { data = JSON.parse(e.data); } catch (err) { return; }
                 if (data.pixels !== undefined) {
-                    startPixelTimer();
+                    // Não reinicia timer, mantém sincronia global
+                    // startGlobalPixelTimer();
                 }
             }
         })(ws.onmessage);
