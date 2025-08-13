@@ -67,9 +67,9 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // Inicializa WebSocket global (deve ser antes de qualquer uso de ws)
-        const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
-        window.ws = ws;
+    // Inicializa WebSocket global (deve ser antes de qualquer uso de ws)
+    const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
+    window.ws = ws;
 
         // Timer regressivo para próximo pixel
         let timerSeconds = 15;
@@ -111,9 +111,6 @@
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        // Inicializa WebSocket global
-        const ws = new WebSocket('wss://wplacid.up.railway.app/ws/draw/');
-        window.ws = ws;
         ws.onopen = function() {
             document.getElementById('ws-status').textContent = 'WebSocket conectado';
             document.getElementById('ws-status').style.color = 'green';
