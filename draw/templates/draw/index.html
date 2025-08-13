@@ -114,7 +114,9 @@
         window.addEventListener('DOMContentLoaded', startGlobalPixelTimer);
 
         // Leaflet map
-        const map = L.map('map', { zoomSnap: 0.5, wheelPxPerZoomLevel: 40 }).setView([0, 0], 2);
+        // const map = L.map('map', { zoomSnap: 0.5, wheelPxPerZoomLevel: 40 }).setView([0, 0], 2);
+        const map = L.map('map', { zoomSnap: 0.25, wheelPxPerZoomLevel: 10 }).setView([-20.348404, 57.552152], 12);
+
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
@@ -135,7 +137,7 @@
 
         // GRID CONFIG
         const maxZoom = map.getMaxZoom();
-        const gridZoom = maxZoom - 10;
+        const gridZoom = maxZoom - 8;
         const gridSizeMeters = 20;
 
         // Sistema de coordenadas inteiras do grid
