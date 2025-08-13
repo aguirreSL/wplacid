@@ -77,11 +77,11 @@
             clearInterval(timerInterval);
             
             function updateTimer() {
-                // Calcula segundos desde epoch, módulo 30 = tempo desde última recarga
+                // Calcula segundos desde epoch, módulo 15 = tempo desde última recarga
                 const now = Math.floor(Date.now() / 1000);
-                const timeFromLastRecharge = now % 30;
-                const timeToNextRecharge = 30 - timeFromLastRecharge;
-                
+                const timeFromLastRecharge = now % 15;
+                const timeToNextRecharge = 15 - timeFromLastRecharge;
+
                 document.getElementById('timer-count').textContent = timeToNextRecharge;
                 
                 // Quando chegar a 0, solicita o saldo atualizado
