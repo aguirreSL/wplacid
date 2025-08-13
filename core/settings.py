@@ -36,6 +36,8 @@ INSTALLED_APPS = [
     'channels',
 ]
 
+# Custom user model
+AUTH_USER_MODEL = 'draw.CustomUser'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
