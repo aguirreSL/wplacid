@@ -1,6 +1,9 @@
 # Bugs Corrigidos
 
 ## 13/08/2025
+- **Layout Vertical Compacto**: Interface redesenhada com botão Paint e menu de cores na lateral esquerda em formato vertical, ocupando muito menos espaço na tela. Design inspirado em esboço da comunidade.
+- **Coordenadas Inteiras**: Sistema revolucionário implementado! Agora cada pixel tem coordenadas inteiras como (1,1), (1,2), etc. ao invés de decimais lat/lng. Mais organizado e eficiente para a comunidade XET! 💙
+- **Atalho de Teclado P**: Tecla P abre/fecha o menu Paint rapidamente. Indicação visual [P] no botão e tooltip explicativo. UX melhorada para pintura rápida.
 - **WebSocket Handler Consolidado**: Corrigido bug crítico onde múltiplos handlers `ws.onmessage` causavam conflitos e exibiam `[object Object]` ao invés dos pixels. Agora há uma única função que processa todas as mensagens WebSocket.
 - **Performance crítica**: Sistema de carregamento dinâmico de pixels implementado. Agora os pixels são carregados apenas quando necessário (por região e zoom), eliminando o problema de carregar todos os pixels pintados de uma vez.
 - **Otimização de zoom**: Pixels só são exibidos do zoom máximo até 10 níveis abaixo. Com 11+ zoom out, os pixels desaparecem para melhor performance.
@@ -56,6 +59,9 @@
 WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. 
 
 **Principais funcionalidades:**
+- **Sistema de coordenadas inteiras**: Grid organizado com pixels (x,y) ao invés de lat/lng decimais
+- **Interface vertical compacta**: Layout lateral esquerdo economiza espaço na tela
+- **Atalhos de teclado**: Tecla P para Paint, Espaço para seleção, ESC para cancelar
 - Saldo dinâmico de pixels com recarga global automática (30s)
 - Sistema de carregamento dinâmico por região/zoom para performance
 - Seleção múltipla de pixels e preview em tempo real
@@ -83,7 +89,10 @@ WPlacidoso.xet permite que usuários pintem quadrados de 20x20 metros em um grid
 ## Funcionalidades
 - Cadastro e login de usuários (Apelido do Xet + Senha)
 - Perfil para editar apelido e senha
+- **Coordenadas inteiras**: Sistema de grid organizado com pixels (x,y) como (1,1), (1,2)
 - Limite de pixels por usuário (recarrega automaticamente a cada 30s)
+- **Interface vertical compacta**: Botão Paint e cores na lateral esquerda, economia de espaço
+- **Atalho de teclado P**: Abre/fecha menu Paint rapidamente
 - **Carregamento dinâmico**: Pixels carregados apenas por região visível e zoom
 - **Performance otimizada**: Não carrega todos os pixels de uma vez
 - Pintura colaborativa em tempo real
