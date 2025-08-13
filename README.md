@@ -31,7 +31,7 @@
 - O painel de administração permite editar tanto o número atual quanto o máximo de pixels de qualquer usuário diretamente pela interface.
 - A lógica de recarga de pixels foi aprimorada: cada usuário recebe até 4 pixels por minuto (1 a cada 15 segundos), até atingir seu limite máximo.
 - O apelido e o número de pixels do usuário logado aparecem no canto superior direito do mapa.
-- Melhorias de layout e usabilidade no menu de cores e status do WebSocket.
+- Melhorias de layout e usabilidade no menu de cores (agora em 2 linhas) e status do WebSocket movido para o canto inferior direito. Layout mais limpo.
 - Correção: botão "Confirmar pintura" agora pinta todos os pixels selecionados corretamente.
 - Correção: seleção múltipla por espaço e cliques funciona como esperado.
 - Correção: preview da seleção mostra a cor escolhida, não azul.
