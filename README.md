@@ -1,5 +1,11 @@
 # Bugs Corrigidos
 
+## 14/08/2025
+- **Zoom suave no mapa**: O zoom agora é contínuo e animado, inspirado na experiência do Google Maps. Foram aplicadas as opções `zoomSnap: 0.5`, `zoomAnimation: true` e `wheelPxPerZoomLevel: 120` para garantir navegação fluida e confortável, inclusive em trackpads.
+- **Performance otimizada**: O carregamento de pixels foi ajustado para funcionar apenas em steps de zoom de 0.5 ou maiores, evitando sobrecarga do navegador e garantindo leveza mesmo em máquinas mais simples.
+- **Centralização inicial**: O mapa agora abre diretamente nas Ilhas Maurício, com zoom 12, tornando a experiência inicial mais acolhedora e personalizada para a comunidade.
+- **Documentação e carinho**: Todas as melhorias foram feitas com atenção à experiência do usuário e à comunidade XET, mantendo o README sempre atualizado com o histórico de mudanças e decisões de design.
+
 ## 13/08/2025
 - **Layout Vertical Compacto**: Interface redesenhada com botão Paint e menu de cores na lateral esquerda em formato vertical, ocupando muito menos espaço na tela. Design inspirado em esboço da comunidade.
 - **Coordenadas Inteiras**: Sistema revolucionário implementado! Agora cada pixel tem coordenadas inteiras como (1,1), (1,2), etc. ao invés de decimais lat/lng. Mais organizado e eficiente para a comunidade XET! 💙

@@ -1,9 +1,53 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+import asyncio
+import os
+import time
+import redis.asyncio as aioredis
 
 class CustomUser(AbstractUser):
 	pixels = models.IntegerField(default=1000)
 	max_pixels = models.IntegerField(default=1000)
+
+@receiver(post_save, sender=CustomUser)
+def sync_user_to_redis(sender, instance, **kwargs):
+	"""Automatically sync user pixel changes from database to Redis"""
+	asyncio.run(update_redis_pixels(instance))
+
+async def update_redis_pixels(user_obj):
+	"""Update user pixels in Redis when database changes"""
+	try:
+		redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
+		r = aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+		
+		user_key = f"user:{user_obj.username}"
+		await r.hset(user_key, "pixels", user_obj.pixels)
+		await r.hset(user_key, "max_pixels", user_obj.max_pixels)
+		await r.hset(user_key, "last_recharge", int(time.time()))
+		
+		# Broadcast via Channels to update frontend in real-time
+		try:
+			from channels.layers import get_channel_layer
+			channel_layer = get_channel_layer()
+			await channel_layer.group_send(
+				"draw_canvas",
+				{
+					"type": "send_pixel_update",
+					"nickname": user_obj.username,
+					"pixels": user_obj.pixels,
+					"max_pixels": user_obj.max_pixels
+				}
+			)
+		except Exception as e:
+			print(f"[SIGNAL] Error broadcasting to WebSocket: {e}")
+		
+		print(f"[SIGNAL] Synced {user_obj.username} pixels to Redis: {user_obj.pixels}/{user_obj.max_pixels}")
+		
+	except Exception as e:
+		print(f"[SIGNAL] Error syncing to Redis: {e}")
+
 from django.db import models
 
 # Create your models here.
