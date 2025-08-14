@@ -1,6 +1,9 @@
 # Bugs Corrigidos
 
 ## 14/08/2025
+- **Sincronização Admin-Redis**: Corrigido bug crítico onde edições de pixels no Django admin não apareciam para os usuários. Agora mudanças no admin são automaticamente sincronizadas com Redis e transmitidas via WebSocket em tempo real.
+- **Signal automático**: Implementado Django post_save signal para garantir que qualquer alteração no banco de dados seja refletida no Redis instantaneamente.
+- **Admin funcional**: Painel administrativo agora funciona perfeitamente - edite pixels de qualquer usuário e veja as mudanças aparecerem imediatamente na interface.
 - **Zoom suave no mapa**: O zoom agora é contínuo e animado, inspirado na experiência do Google Maps. Foram aplicadas as opções `zoomSnap: 0.5`, `zoomAnimation: true` e `wheelPxPerZoomLevel: 120` para garantir navegação fluida e confortável, inclusive em trackpads.
 - **Performance otimizada**: O carregamento de pixels foi ajustado para funcionar apenas em steps de zoom de 0.5 ou maiores, evitando sobrecarga do navegador e garantindo leveza mesmo em máquinas mais simples.
 - **Centralização inicial**: O mapa agora abre diretamente nas Ilhas Maurício, com zoom 12, tornando a experiência inicial mais acolhedora e personalizada para a comunidade.
