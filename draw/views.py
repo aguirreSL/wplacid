@@ -2,10 +2,24 @@ import os
 import hashlib
 import redis.asyncio as aioredis
 import asyncio
+import threading
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+
+# Helper function to run async code safely
+def run_async_safe(async_func):
+    """Safely run async code in Django views"""
+    try:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        result = loop.run_until_complete(async_func)
+        loop.close()
+        return result
+    except Exception as e:
+        print(f"[ASYNC] Error: {e}")
+        return None
 
 # Endpoint para AJAX/WebSocket: retorna pixels do usuário logado
 @csrf_exempt    
@@ -13,12 +27,16 @@ def get_user_pixels(request):
     nickname = request.session.get("nickname")
     if not nickname:
         return JsonResponse({"error": "Usuário não logado."}, status=401)
+    
     async def get_pixels():
         r = await get_redis()
         user_key = f"user:{nickname}"
         pixels = await r.hget(user_key, "pixels")
         return int(pixels) if pixels else 1000
-    pixels = asyncio.run(get_pixels())
+    
+    pixels = run_async_safe(get_pixels())
+    if pixels is None:
+        pixels = 1000
     return JsonResponse({"pixels": pixels})
 @csrf_exempt
 def admin_users(request):
@@ -57,7 +75,7 @@ def admin_users(request):
                         "max_pixels": user_obj.max_pixels
                     }
                 )
-            asyncio.run(update_redis_and_ws())
+            run_async_safe(update_redis_and_ws())
         except User.DoesNotExist:
             # Se não existe no banco, atualiza só no Redis
             async def update():
@@ -67,7 +85,7 @@ def admin_users(request):
                     await r.hset(user_key, "pixels", int(pixels))
                 if max_pixels is not None:
                     await r.hset(user_key, "max_pixels", int(max_pixels))
-            asyncio.run(update())
+            run_async_safe(update())
     async def get_users():
         r = await get_redis()
         keys = await r.keys("user:*")
@@ -78,17 +96,18 @@ def admin_users(request):
             max_pixels = await r.hget(key, "max_pixels")
             users.append({"nickname": nickname, "pixels": pixels, "max_pixels": max_pixels or 1000})
         return users
-    users = asyncio.run(get_users())
+    users = run_async_safe(get_users())
+    if users is None:
+        users = []
     return render(request, "draw/admin_users.html", {"users": users})
 @csrf_exempt
 def delete_user(request):
     if request.method == "POST":
         nickname = request.POST.get("nickname")
-        import asyncio
         async def delete():
             r = await get_redis()
             await r.delete(f"user:{nickname}")
-        asyncio.run(delete())
+        run_async_safe(delete())
     from django.shortcuts import redirect
     return redirect("/admin/users/")
 def get_redis():
@@ -111,13 +130,13 @@ def register(request):
         # Cria usuário normal no banco PostgreSQL
         User.objects.create_user(username=nickname, password=password)
         # Opcional: salva saldo/pixels no Redis
-        import asyncio, hashlib
+        import hashlib
         async def save_pixels():
             r = await get_redis()
             user_key = f"user:{nickname}"
             password_hash = hashlib.sha256(password.encode()).hexdigest()
             await r.hset(user_key, mapping={"password": password_hash, "pixels": 1000, "last_recharge": 0})
-        asyncio.run(save_pixels())
+        run_async_safe(save_pixels())
         request.session["nickname"] = nickname
         from django.shortcuts import redirect
         return redirect("/")
@@ -128,30 +147,33 @@ def login(request):
         nickname = request.POST.get("nickname", "").strip()
         password = request.POST.get("password", "")
         context = {"nickname": nickname, "password": password}
-        import asyncio
+        
         async def check_and_login():
             r = await get_redis()
             user_key = f"user:{nickname}"
             exists = await r.exists(user_key)
             if not exists:
-                context["error"] = "Usuário não encontrado."
-                return render(request, "draw/login.html", context)
+                return False, "Usuário não encontrado."
             password_hash = hashlib.sha256(password.encode()).hexdigest()
             stored_hash = await r.hget(user_key, "password")
             if password_hash != stored_hash:
-                context["error"] = "Senha incorreta."
-                return render(request, "draw/login.html", context)
+                return False, "Senha incorreta."
+            return True, "Login successful"
+        
+        success, message = run_async_safe(check_and_login())
+        if success:
             request.session["nickname"] = nickname
-            from django.shortcuts import redirect
             return redirect("/")
-        return asyncio.run(check_and_login())
+        else:
+            context["error"] = message
+            return render(request, "draw/login.html", context)
     return render(request, "draw/login.html")
 @csrf_exempt
 def profile(request):
     nickname = request.session.get("nickname")
     if not nickname:
         return render(request, "draw/login.html", {"error": "Faça login para acessar o perfil."})
-    import asyncio
+    
     async def get_profile_data():
         r = await get_redis()
         user_key = f"user:{nickname}"
@@ -177,7 +199,10 @@ def profile(request):
             "pixels": int(pixels) if pixels else 1000,
             "max_pixels": int(max_pixels) if max_pixels else 1000
         }
-    context = asyncio.run(get_profile_data())
+    
+    context = run_async_safe(get_profile_data())
+    if context is None:
+        context = {"nickname": nickname, "pixels": 1000, "max_pixels": 1000}
     return render(request, "draw/profile.html", context)
 
 from django.shortcuts import render
@@ -188,13 +213,15 @@ def index(request):
         from django.shortcuts import redirect
         return redirect("/login/")
     # Busca pixels do usuário
-    import asyncio
     async def get_pixels():
         r = await get_redis()
         user_key = f"user:{nickname}"
         pixels = await r.hget(user_key, "pixels")
         return int(pixels) if pixels else 1000
-    pixels = asyncio.run(get_pixels())
+    
+    pixels = run_async_safe(get_pixels())
+    if pixels is None:
+        pixels = 1000
     return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
 @csrf_exempt
 def logout(request):

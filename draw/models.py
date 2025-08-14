@@ -5,6 +5,7 @@ from django.dispatch import receiver
 import asyncio
 import os
 import time
+import threading
 import redis.asyncio as aioredis
 
 class CustomUser(AbstractUser):
@@ -14,7 +15,19 @@ class CustomUser(AbstractUser):
 @receiver(post_save, sender=CustomUser)
 def sync_user_to_redis(sender, instance, **kwargs):
 	"""Automatically sync user pixel changes from database to Redis"""
-	asyncio.run(update_redis_pixels(instance))
+	# Run async code in a separate thread to avoid sync/async issues
+	def run_async():
+		try:
+			loop = asyncio.new_event_loop()
+			asyncio.set_event_loop(loop)
+			loop.run_until_complete(update_redis_pixels(instance))
+			loop.close()
+		except Exception as e:
+			print(f"[SIGNAL] Error in thread: {e}")
+	
+	thread = threading.Thread(target=run_async)
+	thread.daemon = True
+	thread.start()
 
 async def update_redis_pixels(user_obj):
 	"""Update user pixels in Redis when database changes"""
