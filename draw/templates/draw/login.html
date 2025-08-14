@@ -158,22 +158,8 @@
 </head>
 <body>
     <div class="main-container">
-        <div class="welcome-image">
-            <h3>BEM VINDO!</h3>
-            <p>FAÇA PARTE DO XET</p>
-            <p>E DA NOSSA FAMÍLIA!</p>
-            <div class="community-figures">
-                <div class="figure purple">
-                    <div class="face light"></div>
-                </div>
-                <div class="figure gray">
-                    <div class="face dark"></div>
-                </div>
-                <div class="figure yellow">
-                    <div class="face light"></div>
-                </div>
-            </div>
-        </div>
+        {% load static %}
+        <img src="{% static 'draw/xetFamilia.png' %}" alt="Bem-vindo!" class="welcome-image">
         <div class="container">
             <h2>Entrar</h2>
             <form method="post" action="/login/">
