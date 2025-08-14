@@ -1,12 +1,41 @@
 # Bugs Corrigidos
 
 ## 14/08/2025
+
+### Interface de Autenticação Renovada
+- **Design Acolhedor Implementado**: Todas as páginas de autenticação (login, registro e perfil) agora apresentam uma interface completamente redesenhada com foco na experiência da comunidade XET. O layout horizontal coloca uma imagem de boas-vindas à esquerda e os formulários à direita, criando uma atmosfera mais amigável e convidativa.
+
+- **Branding da Comunidade**: Nova seção de boas-vindas com a mensagem "BEM VINDO! FAÇA PARTE DO XET E DA NOSSA FAMÍLIA!" acompanhada de representações visuais da comunidade, desenvolvida inteiramente com CSS puro para garantir compatibilidade e performance.
+
+- **Layout Responsivo Consistente**: Design adaptativo que funciona perfeitamente tanto em desktop quanto em dispositivos móveis, com breakpoints otimizados para diferentes tamanhos de tela. Em telas menores, o layout se reorganiza verticalmente mantendo a usabilidade.
+
+### Correções Técnicas Críticas
+- **Sincronização Async/Sync Resolvida**: Solucionado problema crítico de "SynchronousOnlyOperation" que impedia o login dos usuários. O sistema agora utiliza threading seguro para operações Redis em contextos síncronos, eliminando conflitos entre Django signals e operações assíncronas.
+
+- **Templates Limpos e Funcionais**: Removidas todas as duplicações de código, SVGs corrompidos e CSS exibido como texto. Os templates foram completamente reescritos com estrutura limpa, garantindo renderização consistente em todos os navegadores.
+
+- **Gestão de Estados Melhorada**: Implementado sistema robusto de fallback para operações Redis, garantindo que a aplicação continue funcionando mesmo em caso de problemas de conectividade temporários.
+
+### Melhorias de Performance e Confiabilidade
+- **CSS Puro para Imagens**: Substituição das imagens SVG base64 por elementos CSS puros, eliminando dependências externas e problemas de codificação. A nova implementação é mais leve, confiável e de carregamento mais rápido.
+
+- **Gestão de Erros Aprimorada**: Sistema de tratamento de exceções melhorado tanto no frontend quanto no backend, com mensagens de erro mais claras e recuperação automática de estados.
+
+- **Compatibilidade de Navegadores**: Todos os elementos de interface foram testados e otimizados para funcionar consistentemente em diferentes navegadores e versões, garantindo uma experiência uniforme para toda a comunidade.
+
 - **Sincronização Admin-Redis**: Corrigido bug crítico onde edições de pixels no Django admin não apareciam para os usuários. Agora mudanças no admin são automaticamente sincronizadas com Redis e transmitidas via WebSocket em tempo real.
 - **Signal automático**: Implementado Django post_save signal para garantir que qualquer alteração no banco de dados seja refletida no Redis instantaneamente.
 - **Admin funcional**: Painel administrativo agora funciona perfeitamente - edite pixels de qualquer usuário e veja as mudanças aparecerem imediatamente na interface.
 - **Zoom suave no mapa**: O zoom agora é contínuo e animado, inspirado na experiência do Google Maps. Foram aplicadas as opções `zoomSnap: 0.5`, `zoomAnimation: true` e `wheelPxPerZoomLevel: 120` para garantir navegação fluida e confortável, inclusive em trackpads.
 - **Performance otimizada**: O carregamento de pixels foi ajustado para funcionar apenas em steps de zoom de 0.5 ou maiores, evitando sobrecarga do navegador e garantindo leveza mesmo em máquinas mais simples.
 - **Centralização inicial**: O mapa agora abre diretamente nas Ilhas Maurício, com zoom 12, tornando a experiência inicial mais acolhedora e personalizada para a comunidade.
+
+### Tecnologias da Nova Interface
+- **CSS Flexbox Avançado**: Layout responsivo construído com flexbox para alinhamento perfeito e adaptação automática a diferentes tamanhos de tela.
+- **Gradientes CSS Modernos**: Implementação de gradientes lineares sofisticados para criar a identidade visual da comunidade XET.
+- **Threading Seguro**: Utilização de threading daemon para executar operações assíncronas sem bloquear o loop principal do Django.
+- **Box-sizing Border-box**: Implementação adequada de dimensionamento de elementos para garantir layouts previsíveis e consistentes.
+
 - **Documentação e carinho**: Todas as melhorias foram feitas com atenção à experiência do usuário e à comunidade XET, mantendo o README sempre atualizado com o histórico de mudanças e decisões de design.
 
 ## 13/08/2025
