@@ -24,9 +24,60 @@
         .welcome-image {
             flex-shrink: 0;
             width: 280px;
-            height: auto;
-            max-height: 400px;
-            object-fit: contain;
+            height: 400px;
+            background: linear-gradient(135deg, #6943FF 0%, #BE97FF 100%);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .welcome-image h3 {
+            margin: 0 0 10px 0;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .welcome-image p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+        .community-figures {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        .figure {
+            width: 40px;
+            height: 60px;
+            border-radius: 50% 50% 0 0;
+            position: relative;
+        }
+        .figure.purple {
+            background: #6943FF;
+        }
+        .figure.gray {
+            background: #E4E4E4;
+        }
+        .figure.yellow {
+            background: #FFC107;
+        }
+        .face {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            position: absolute;
+            top: 8px;
+            left: 10px;
+        }
+        .face.light {
+            background: #FFDBB3;
+        }
+        .face.dark {
+            background: #333;
         }
         .container {
             background: rgba(255,255,255,0.98);
@@ -49,6 +100,7 @@
             color: #444;
             margin-bottom: 6px;
             display: block;
+            width: 100%;
         }
         input[type="text"], input[type="password"] {
             width: 100%;
@@ -58,6 +110,7 @@
             margin-bottom: 18px;
             font-size: 1.1em;
             background: #f7faff;
+            box-sizing: border-box;
         }
         button {
             background: #2176ff;
@@ -85,6 +138,11 @@
             margin-bottom: 12px;
             font-size: 1em;
         }
+        .info {
+            margin-bottom: 18px;
+            color: #444;
+            font-size: 1.1em;
+        }
         /* Responsivo para telas menores */
         @media (max-width: 768px) {
             .main-container {
@@ -93,16 +151,29 @@
             }
             .welcome-image {
                 width: 200px;
-                max-height: 250px;
+                height: 250px;
             }
         }
     </style>
 </head>
 <body>
     <div class="main-container">
-        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjgwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDI4MCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyODAiIGhlaWdodD0iNDAwIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMV8xKSIvPgo8dGV4dCB4PSIxNDAiIHk9IjgwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjQkU5N0ZGIiBmb250LWZhbWlseT0iVmVyZGFuYSIgZm9udC1zaXplPSIyOCIgZm9udC13ZWlnaHQ9ImJvbGQiPkJFTSBWSU5ETyE8L3RleHQ+Cjx0ZXh0IHg9IjE0MCIgeT0iMTIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjQkU5N0ZGIiBmb250LWZhbWlseT0iVmVyZGFuYSIgZm9udC1zaXplPSIyMiI+RkHDh0EgUEFSVEUgRE8gWEVUPC90ZXh0Pgo8dGV4dCB4PSIxNDAiIHk9IjE1MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI0JFOTdGRiIgZm9udC1mYW1pbHk9IlZlcmRhbmEiIGZvbnQtc2l6ZT0iMjIiPkUgREEgTk9TU0EgRkFNw41MSUEhPC90ZXh0Pgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MCwyMDApIj4KPHN2ZyB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgdmlld0JveD0iMCAwIDE4MCAxODAiPgo8IS0tIEZpZ3VyZSAxIC0tPgo8Y2lyY2xlIGN4PSI0NSIgY3k9IjQ1IiByPSI0NSIgZmlsbD0iI0ZGQzEwNyIvPgo8cmVjdCB4PSIyMCIgeT0iODAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI4MCIgZmlsbD0iIzY5NDNGRiIvPgo8Y2lyY2xlIGN4PSI0NSIgY3k9IjMwIiByPSIxNSIgZmlsbD0iI0ZGREJCMyIvPgo8Y2lyY2xlIGN4PSI0NSIgY3k9IjUwIiByPSIyMCIgZmlsbD0iIzREQ0Y1MCIvPgo8IS0tIEZpZ3VyZSAyIC0tPgo8Y2lyY2xlIGN4PSI5MCIgY3k9IjQ1IiByPSI0NSIgZmlsbD0iI0ZGQzEwNyIvPgo8cmVjdCB4PSI2NSIgeT0iODAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI4MCIgZmlsbD0iI0U0RTRFNCIvPgo8Y2lyY2xlIGN4PSI5MCIgY3k9IjMwIiByPSIxNSIgZmlsbD0iIzMzMzMzMyIvPgo8Y2lyY2xlIGN4PSI5MCIgY3k9IjUwIiByPSIyMCIgZmlsbD0iI0U0RTRFNCIvPgo8IS0tIEZpZ3VyZSAzIC0tPgo8Y2lyY2xlIGN4PSIxMzUiIGN5PSI0NSIgcj0iNDUiIGZpbGw9IiNGRkMxMDciLz4KPHJlY3QgeD0iMTEwIiB5PSI4MCIgd2lkdGg9IjUwIiBoZWlnaHQ9IjgwIiBmaWxsPSIjMzMzMzMzIi8+CjxjaXJjbGUgY3g9IjEzNSIgY3k9IjMwIiByPSIxNSIgZmlsbD0iI0ZGREJCMyIvPgo8Y2lyY2xlIGN4PSIxMzUiIGN5PSI1MCIgcj0iMjAiIGZpbGw9IiNGRjY5QjQiLz4KPC9zdmc+CjwvZz4KPGR1ZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQwX2xpbmVhcl8xXzEiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSI0MDAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0Y4RjlGQSIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNFQUVERjEiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8L3N2Zz4K" 
-             alt="Bem vindo! Faça parte do XET e da nossa família!" 
-             class="welcome-image">
+        <div class="welcome-image">
+            <h3>BEM VINDO!</h3>
+            <p>FAÇA PARTE DO XET</p>
+            <p>E DA NOSSA FAMÍLIA!</p>
+            <div class="community-figures">
+                <div class="figure purple">
+                    <div class="face light"></div>
+                </div>
+                <div class="figure gray">
+                    <div class="face dark"></div>
+                </div>
+                <div class="figure yellow">
+                    <div class="face light"></div>
+                </div>
+            </div>
+        </div>
         <div class="container">
             <h2>Criar Conta</h2>
             <form method="post" action="/register/">
