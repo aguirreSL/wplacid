@@ -1,9 +1,10 @@
 # Bugs Corrigidos
 ## 15/08/2025
+## 13/08/2025
+...existing code...
 
-### Novas Features e Melhorias de UX
 - **Seleção única com menu fechado**: Agora, ao selecionar um pixel com o menu de cores fechado, apenas um pixel é selecionado, exibido em cinza bem transparente com borda preta fina para fácil visualização.
-- **Preview colorido com menu aberto**: Pixels selecionados com o menu de cores aberto continuam aparecendo com transparência, indicando que precisam ser salvos para validar a cor.
+ **Cursor dos botões**: O cursor dos botões das telas de login, registro, perfil e admin_users foi alterado de "pointer" para "default" para exibir a setinha padrão em vez da "maozinha".
 - **Pixels pintados permanecem visíveis**: Após clicar em "Salvar pintura", os pixels pintados permanecem sólidos no mapa, eliminando o bug de desaparecimento.
 - **Forms de perfil exibidos sob demanda**: Na página de perfil, os formulários para mudar apelido e senha só aparecem ao clicar nos respectivos links, deixando a interface mais limpa.
 - **Validação de senha**: O formulário de mudança de senha exige senha atual, nova senha e confirmação, com validação para garantir que as senhas coincidem.
