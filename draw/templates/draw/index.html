@@ -479,7 +479,8 @@
                     const latLng = pixel.x !== undefined && pixel.y !== undefined ? 
                         gridToLatLng(pixel.x, pixel.y) : 
                         { lat: pixel.lat, lng: pixel.lng }; // fallback para formato antigo
-                    
+                    // Remove preview se existir para este pixel
+                    removePreviewSquare(latLng.lat, latLng.lng);
                     let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
                         color: pixel.color,
                         weight: 2,
@@ -520,6 +521,8 @@
                     }
                 }
                 
+                // Remove preview se existir para este pixel
+                removePreviewSquare(latLng.lat, latLng.lng);
                 let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
                     color: data.color === 'transparent' ? '#ccc' : data.color,
                     weight: 2,
@@ -530,6 +533,21 @@
                 square.addTo(map);
                 drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
                 updateSquareVisibility();
+        // Função para remover preview de um pixel específico
+        function removePreviewSquare(lat, lng) {
+            for (let i = previewSquares.length-1; i >= 0; i--) {
+                const bounds = previewSquares[i].getBounds();
+                const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
+                if (Math.abs(center[0]-lat)<0.0000001 && Math.abs(center[1]-lng)<0.0000001) {
+                    map.removeLayer(previewSquares[i]);
+                    previewSquares.splice(i,1);
+                }
+            }
+        }
+            // Mensagem clara de saldo insuficiente
+            if (data.error && data.error.includes('Sem pixels suficientes')) {
+                alert('Você não tem pixels suficientes para pintar todos os quadradinhos selecionados. Aguarde a recarga!');
+            }
             }
             
             // Atualiza saldo de pixels
