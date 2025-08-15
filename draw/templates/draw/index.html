@@ -170,6 +170,7 @@
             return gridToLatLng(grid.x, grid.y);
         }
 
+        // Agora cada célula selecionada é um objeto {lat, lng, color}
         let selectedCells = [];
         let initialPixelCount = null;
         let previewSquares = [];
@@ -326,8 +327,9 @@
         function addPreviewCell(latlng, first) {
             const cell = snapToGrid(latlng);
             if (colorMenuOpen && selectedColor && !eraseMode) {
+                // Só adiciona se não existe
                 if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
-                selectedCells.push(cell);
+                selectedCells.push({lat: cell.lat, lng: cell.lng, color: getSelectedColor()});
                 // Atualiza saldo em tempo real
                 if (initialPixelCount !== null) {
                     let saldo = initialPixelCount - selectedCells.length;
@@ -336,7 +338,7 @@
                 }
             } else if (first) {
                 // Seleção única quando menu fechado
-                selectedCells = [cell];
+                selectedCells = [{lat: cell.lat, lng: cell.lng, color: getSelectedColor()}];
             }
             let square;
             // Preview colorido/transparente para todos os pixels
@@ -356,17 +358,16 @@
         }
 
         document.getElementById('confirm-btn').onclick = function() {
-            const color = getSelectedColor();
             if (selectedCells.length === 0) {
                 alert('Selecione pelo menos um quadradinho no mapa para pintar!');
                 return;
             }
-            // Converte todos os pixels para coordenadas inteiras antes de enviar
+            // Envia cada pixel com sua cor individual
             const gridPixels = selectedCells.map(cell => {
                 const grid = latLngToGrid(cell.lat, cell.lng);
-                return { x: grid.x, y: grid.y };
+                return { x: grid.x, y: grid.y, color: cell.color };
             });
-            ws.send(JSON.stringify({ pixels: gridPixels, color: color }));
+            ws.send(JSON.stringify({ pixels: gridPixels }));
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
             // Subtrai saldo ao confirmar pintura
