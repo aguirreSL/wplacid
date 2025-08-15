@@ -392,8 +392,22 @@
                 return { x: grid.x, y: grid.y, color: cell.color };
             });
             ws.send(JSON.stringify({ pixels: gridPixels }));
+            // Remove only preview squares
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
+            // After saving, draw confirmed pixels as solid
+            gridPixels.forEach(cell => {
+                const latLng = gridToLatLng(cell.x, cell.y);
+                let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, gridSizeMeters), {
+                    color: cell.color,
+                    weight: 2,
+                    fillOpacity: 0.9,
+                    opacity: 1,
+                    interactive: false
+                });
+                square.addTo(map);
+                drawnSquares.push({layer: square, minZoom: map.getMaxZoom() - 10, maxZoom: map.getMaxZoom()});
+            });
             // Subtrai saldo ao confirmar pintura
             if (initialPixelCount !== null) {
                 let saldo = initialPixelCount - selectedCells.length;
