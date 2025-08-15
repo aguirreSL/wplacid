@@ -628,12 +628,12 @@
         function showPixelInfoBox(info) {
             const box = document.getElementById('pixel-info-box');
             if (info.not_painted) {
-                // Mostra coordenadas inteiras do grid + lat/lng
-                box.innerHTML = `<b>Pixel:</b> (${info.x}, ${info.y})<br><span style='font-size:0.9em;color:#666;'>Lat/Lng: ${info.lat.toFixed(4)}, ${info.lng.toFixed(4)}</span><br><span style='color:#888;'>Não pintado</span>`;
+                // Mostra apenas coordenadas inteiras do grid
+                box.innerHTML = `<b>Pixel:</b> (${info.x}, ${info.y})<br><span style='color:#888;'>Não pintado</span>`;
             } else {
                 let colorDot = `<span style='display:inline-block;width:18px;height:18px;border-radius:50%;background:${info.color};border:1px solid #ccc;margin-right:8px;vertical-align:middle;'></span>`;
                 let author = info.author ? `<span style='color:#2176ff;font-weight:bold;'>${info.author}</span>` : '<span style="color:#888;">Desconhecido</span>';
-                box.innerHTML = `<b>Pixel:</b> (${info.x}, ${info.y})<br><span style='font-size:0.9em;color:#666;'>Lat/Lng: ${info.lat.toFixed(4)}, ${info.lng.toFixed(4)}</span><br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
+                box.innerHTML = `<b>Pixel:</b> (${info.x}, ${info.y})<br>${colorDot}<b>Cor:</b> ${info.color}<br><b>Pintado por:</b> ${author}`;
             }
             box.style.display = 'block';
             setTimeout(() => { box.style.display = 'none'; }, 5000);
