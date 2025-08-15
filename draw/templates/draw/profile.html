@@ -178,21 +178,50 @@
         </div>
         <div class="container">
             <h2>Perfil</h2>
-            <div class="info">Apelido do Xet: {{ nickname }}</div>
-            <div class="info">Saldo de pixels: {{ pixels }}</div>
-            <div class="info">Balde de pixel: {{ max_pixels }}</div>
-            <form method="post" action="/profile/">
+            <div class="info">Apelido do Xet: <b>{{ nickname }}</b></div>
+            <div class="info">Saldo de pixels: <b>{{ pixels }}</b></div>
+            <div class="info">Balde de pixel: <b>{{ max_pixels }}</b></div>
+            <a class="link" href="#" id="show-nickname-form">Mudar apelido</a>
+            <a class="link" href="#" id="show-password-form">Mudar senha</a>
+            <form method="post" action="/profile/" id="nickname-form" style="display:none; margin-top:12px;">
                 <label for="new_nickname">Novo Apelido:</label>
-                <input type="text" id="new_nickname" name="new_nickname" maxlength="20">
-                <label for="new_password">Nova Senha:</label>
-                <input type="password" id="new_password" name="new_password" minlength="4" maxlength="32">
-                <button type="submit">Salvar Alterações</button>
+                <input type="text" id="new_nickname" name="new_nickname" maxlength="20" required>
+                <button type="submit">Salvar novo apelido</button>
+            </form>
+            <form method="post" action="/profile/" id="password-form" style="display:none; margin-top:12px;">
+                <label for="current_password">Senha atual:</label>
+                <input type="password" id="current_password" name="current_password" minlength="4" maxlength="32" required>
+                <label for="new_password">Nova senha:</label>
+                <input type="password" id="new_password" name="new_password" minlength="4" maxlength="32" required>
+                <label for="confirm_new_password">Confirme nova senha:</label>
+                <input type="password" id="confirm_new_password" name="confirm_new_password" minlength="4" maxlength="32" required>
+                <button type="submit">Salvar nova senha</button>
             </form>
             <a class="link" href="/">Voltar ao mapa</a>
             <form method="post" action="/logout/" style="margin-top:18px;">
                 {% csrf_token %}
                 <button type="submit" style="background:#d32f2f;">Logout</button>
             </form>
+            <script>
+            document.getElementById('show-nickname-form').onclick = function(e) {
+                e.preventDefault();
+                document.getElementById('nickname-form').style.display = 'block';
+                document.getElementById('password-form').style.display = 'none';
+            };
+            document.getElementById('show-password-form').onclick = function(e) {
+                e.preventDefault();
+                document.getElementById('password-form').style.display = 'block';
+                document.getElementById('nickname-form').style.display = 'none';
+            };
+            document.getElementById('password-form').onsubmit = function(e) {
+                var newPass = document.getElementById('new_password').value;
+                var confirmPass = document.getElementById('confirm_new_password').value;
+                if (newPass !== confirmPass) {
+                    alert('A nova senha e a confirmação não coincidem.');
+                    e.preventDefault();
+                }
+            };
+            </script>
         </div>
     </div>
 </body>
