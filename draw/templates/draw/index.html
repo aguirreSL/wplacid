@@ -395,6 +395,19 @@
             // Remove apenas previews
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
+            // Após salvar, pinta os pixels confirmados como sólidos
+            gridPixels.forEach(cell => {
+                const latLng = gridToLatLng(cell.x, cell.y);
+                let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, gridSizeMeters), {
+                    color: cell.color,
+                    weight: 2,
+                    fillOpacity: 0.9,
+                    opacity: 1,
+                    interactive: false
+                });
+                square.addTo(map);
+                drawnSquares.push({layer: square, minZoom: map.getMaxZoom() - 10, maxZoom: map.getMaxZoom()});
+            });
             // Após salvar, limpa seleção e saldo
             if (initialPixelCount !== null) {
                 let saldo = initialPixelCount - selectedCells.length;
@@ -404,7 +417,8 @@
             }
             selectedCells = [];
             eraseMode = false;
-            document.body.style.cursor = '';
+            // Mantém cursor como seta
+            document.body.style.cursor = 'pointer';
             // Subtrai saldo ao confirmar pintura
             if (initialPixelCount !== null) {
                 let saldo = initialPixelCount - selectedCells.length;
@@ -568,13 +582,12 @@
             // Atualiza cursor e indicador visual
             const eraseIndicator = document.getElementById('erase-indicator');
             if (eraseMode && colorMenuOpen) {
-                document.body.style.cursor = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'32\' height=\'32\'%3E%3Ctext x=\'0\' y=\'24\' font-size=\'24\'%3E🧽%3C/text%3E%3C/svg%3E") 16 16, pointer';
                 eraseIndicator.style.display = 'block';
             } else if (colorMenuOpen) {
                 document.body.style.cursor = 'pointer';
                 eraseIndicator.style.display = 'none';
             } else {
-                document.body.style.cursor = '';
+                document.body.style.cursor = 'pointer';
                 eraseIndicator.style.display = 'none';
             }
         }
