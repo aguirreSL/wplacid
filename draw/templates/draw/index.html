@@ -257,9 +257,10 @@
           }
         };
         document.getElementById('close-menu').onclick = function() {
-            document.getElementById('color-menu').style.display = 'none';
-            document.getElementById('confirm-btn').style.display = 'none';
-            colorMenuOpen = false;
+            // Não fecha o menu de cores após salvar
+            document.getElementById('color-menu').style.display = 'block';
+            document.getElementById('confirm-btn').style.display = 'block';
+            colorMenuOpen = true;
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
             // Restaura saldo se cancelar
