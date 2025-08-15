@@ -69,7 +69,7 @@
     </div>
     
     <!-- Botão confirmar permanece no centro inferior -->
-    <button id="confirm-btn" style="display:none;position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:1003;background:#2176ff;color:#fff;padding:12px 28px;border:none;border-radius:24px;font-size:1.1em;cursor:pointer;box-shadow:0 2px 16px rgba(0,0,0,0.12);">Confirmar pintura</button>
+    <button id="confirm-btn" style="display:none;position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:1003;background:#2176ff;color:#fff;padding:12px 28px;border:none;border-radius:24px;font-size:1.1em;cursor:pointer;box-shadow:0 2px 16px rgba(0,0,0,0.12);">Salvar pintura (s)</button>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
@@ -327,9 +327,10 @@
         function addPreviewCell(latlng, first) {
             const cell = snapToGrid(latlng);
             if (colorMenuOpen && selectedColor && !eraseMode) {
-                // Só adiciona se não existe
-                if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
-                selectedCells.push({lat: cell.lat, lng: cell.lng, color: getSelectedColor()});
+                // Só adiciona se não existe OU se existe mas cor é diferente
+                const corAtual = getSelectedColor();
+                if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001 && p.color === corAtual)) return;
+                selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
                 // Atualiza saldo em tempo real
                 if (initialPixelCount !== null) {
                     let saldo = initialPixelCount - selectedCells.length;
@@ -550,6 +551,11 @@
 
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
+            // Atalho S para salvar pintura
+            if ((e.key === 's' || e.key === 'S') && colorMenuOpen && document.getElementById('confirm-btn').style.display !== 'none') {
+                e.preventDefault();
+                document.getElementById('confirm-btn').click();
+            }
             if (e.key === 'Escape') {
                 previewSquares.forEach(sq => map.removeLayer(sq));
                 previewSquares = [];
