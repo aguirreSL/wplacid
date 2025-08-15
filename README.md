@@ -1,4 +1,14 @@
 # Bugs Corrigidos
+## 15/08/2025
+
+### Novas Features e Melhorias de UX
+- **Seleção única com menu fechado**: Agora, ao selecionar um pixel com o menu de cores fechado, apenas um pixel é selecionado, exibido em cinza bem transparente com borda preta fina para fácil visualização.
+- **Preview colorido com menu aberto**: Pixels selecionados com o menu de cores aberto continuam aparecendo com transparência, indicando que precisam ser salvos para validar a cor.
+- **Pixels pintados permanecem visíveis**: Após clicar em "Salvar pintura", os pixels pintados permanecem sólidos no mapa, eliminando o bug de desaparecimento.
+- **Forms de perfil exibidos sob demanda**: Na página de perfil, os formulários para mudar apelido e senha só aparecem ao clicar nos respectivos links, deixando a interface mais limpa.
+- **Validação de senha**: O formulário de mudança de senha exige senha atual, nova senha e confirmação, com validação para garantir que as senhas coincidem.
+- **Melhorias de usabilidade**: Ajustes visuais e funcionais para garantir que a experiência de seleção, pintura e edição de perfil seja intuitiva e sem bugs.
+
 
 ## 14/08/2025
 
@@ -54,18 +64,7 @@
 
 
 ## 12/08/2025
-- Seleção única com menu fechado, múltipla com menu aberto.
-- Pixels pintados aparecem sólidos no mapa após confirmação.
-- Handler do WebSocket consolidado: eventos de pintura processados corretamente no frontend.
-- Pop-up de informações do pixel só aparece ao clicar, com menu fechado e zoom máximo.
-- Preview colorido e transparente na seleção, cor correta.
-- Saldo de pixels atualizado corretamente após pintura e cancelamento.
-- Correção de overlays: quadrados pintados não são removidos indevidamente.
-- Usabilidade: pop-up não aparece ao pintar, apenas em consulta.
 
-- Mapa não aparecia: corrigido movendo toda a lógica dependente do objeto `map` para depois da inicialização do Leaflet.
-- Redirecionamento após login/cadastro: agora o usuário vai direto para o mapa, não para a tela de perfil.
-- Erro de import do decorator `@csrf_exempt`: todos os imports foram movidos para o topo do arquivo para evitar NameError.
 - Sessão e exibição do apelido/pixels: corrigido para mostrar corretamente após login/cadastro.
 - Box de informações do pixel: agora aparece corretamente ao clicar, mostrando cor e autor ou "não pintado".
 - Painel admin: edição de pixels e máximo de pixels funcionando.

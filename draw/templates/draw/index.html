@@ -127,11 +127,11 @@
         }).addTo(map);
 
         ws.onopen = function() {
-            document.getElementById('ws-status').textContent = 'WebSocket conectado';
+            document.getElementById('ws-status').textContent = 'Conectado, ok.';
             document.getElementById('ws-status').style.color = 'green';
         };
         ws.onclose = function() {
-            document.getElementById('ws-status').textContent = 'WebSocket desconectado';
+            document.getElementById('ws-status').textContent = 'Desconectado, recarregue a página.';
             document.getElementById('ws-status').style.color = 'red';
         };
         ws.onerror = function() {
@@ -329,7 +329,6 @@
             const cell = snapToGrid(latlng);
             if (colorMenuOpen && selectedColor && !eraseMode) {
                 const corAtual = getSelectedColor();
-                // Consulta cor real do pixel antes de adicionar
                 const grid = latLngToGrid(cell.lat, cell.lng);
                 ws.send(JSON.stringify({ action: 'get_pixel_info', x: grid.x, y: grid.y }));
                 ws.onmessage = function(e) {
@@ -339,7 +338,7 @@
                         // Se já está pintado com a cor atual, ignora
                         if (data.color && data.color.toLowerCase() === corAtual.toLowerCase()) return;
                         // Só adiciona se não existe OU se existe mas cor é diferente
-                        if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001 && p.color === corAtual)) return;
+                        if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
                         selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
                         // Atualiza saldo em tempo real
                         if (initialPixelCount !== null) {
@@ -393,22 +392,19 @@
                 return { x: grid.x, y: grid.y, color: cell.color };
             });
             ws.send(JSON.stringify({ pixels: gridPixels }));
-            // Remove only preview squares
+            // Remove apenas previews
             previewSquares.forEach(sq => map.removeLayer(sq));
             previewSquares = [];
-            // After saving, draw confirmed pixels as solid
-            gridPixels.forEach(cell => {
-                const latLng = gridToLatLng(cell.x, cell.y);
-                let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, gridSizeMeters), {
-                    color: cell.color,
-                    weight: 2,
-                    fillOpacity: 0.9,
-                    opacity: 1,
-                    interactive: false
-                });
-                square.addTo(map);
-                drawnSquares.push({layer: square, minZoom: map.getMaxZoom() - 10, maxZoom: map.getMaxZoom()});
-            });
+            // Após salvar, limpa seleção e saldo
+            if (initialPixelCount !== null) {
+                let saldo = initialPixelCount - selectedCells.length;
+                if (saldo < 0) saldo = 0;
+                document.getElementById('pixel-count').textContent = saldo;
+                initialPixelCount = null;
+            }
+            selectedCells = [];
+            eraseMode = false;
+            document.body.style.cursor = '';
             // Subtrai saldo ao confirmar pintura
             if (initialPixelCount !== null) {
                 let saldo = initialPixelCount - selectedCells.length;
