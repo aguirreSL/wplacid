@@ -3,6 +3,10 @@
     <meta charset="utf-8">
     <title>WplaCid</title>
     <style>
+        /* Força cursor default em toda a área do mapa Leaflet */
+        #map, .leaflet-container, .leaflet-interactive, .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-pane, .leaflet-overlay-pane, .leaflet-tile, .leaflet-popup, .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            cursor: default !important;
+        }
         html, body { height: 100%; margin: 0; padding: 0; }
         #map { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
         #ws-status { position: absolute; top: 10px; left: 10px; z-index: 1000; background: rgba(255,255,255,0.8); padding: 6px 12px; border-radius: 6px; }
