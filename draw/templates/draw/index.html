@@ -348,24 +348,36 @@
                         }
                     }
                 };
+                // Preview colorido/transparente para todos os pixels (menu aberto)
+                let square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                    color: getSelectedColor(),
+                    weight: 2,
+                    fillOpacity: 0.4,
+                    opacity: 0.7,
+                    interactive: false,
+                    dashArray: '2,2'
+                });
+                if (square) {
+                    square.addTo(map);
+                    previewSquares.push(square);
+                }
             } else if (first) {
                 // Seleção única quando menu fechado
-                selectedCells = [{lat: cell.lat, lng: cell.lng, color: getSelectedColor()}];
-            }
-            let square;
-            // Preview colorido/transparente para todos os pixels
-            const color = getSelectedColor();
-            square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
-                color: color,
-                weight: 2,
-                fillOpacity: 0.4,
-                opacity: 0.7,
-                interactive: false,
-                dashArray: '2,2'
-            });
-            if (square) {
-                square.addTo(map);
-                previewSquares.push(square);
+                selectedCells = [{lat: cell.lat, lng: cell.lng, color: '#808080'}];
+                // Preview: cinza bem transparente, borda preta fina
+                let square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                    color: '#000',
+                    weight: 1,
+                    fillColor: '#808080',
+                    fillOpacity: 0.2,
+                    opacity: 0.8,
+                    interactive: false,
+                    dashArray: null
+                });
+                if (square) {
+                    square.addTo(map);
+                    previewSquares.push(square);
+                }
             }
         }
 
