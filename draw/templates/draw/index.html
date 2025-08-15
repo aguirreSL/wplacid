@@ -178,6 +178,8 @@
         let loadedRegions = new Set(); // Cache de regiões já carregadas
         let drawnSquares = []; // Movido para cá para estar no escopo global
 
+        let eraseMode = false;
+
         // Carregamento dinâmico de pixels por região
         function loadPixelsForCurrentView() {
             const currentZoom = map.getZoom();
@@ -292,7 +294,10 @@
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 10) return;
-            if (colorMenuOpen && selectedColor) {
+            if (eraseMode && colorMenuOpen) {
+                selecting = true;
+                eraseCell(e.latlng);
+            } else if (colorMenuOpen && selectedColor) {
                 selecting = true;
                 addPreviewCell(e.latlng, false);
             } else {
@@ -306,8 +311,10 @@
         map.on('mousemove', function(e) {
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 11) return;
-            // Só arrasta se menu aberto, cor selecionada e espaço pressionado
-            if (colorMenuOpen && selectedColor && (selecting || spaceSelecting)) {
+            // Erase múltiplo se espaço pressionado
+            if (eraseMode && colorMenuOpen && (selecting || spaceSelecting)) {
+                eraseCell(e.latlng);
+            } else if (colorMenuOpen && selectedColor && (selecting || spaceSelecting)) {
                 addPreviewCell(e.latlng, false);
             }
         });
@@ -317,7 +324,7 @@
 
         function addPreviewCell(latlng, first) {
             const cell = snapToGrid(latlng);
-            if (colorMenuOpen && selectedColor) {
+            if (colorMenuOpen && selectedColor && !eraseMode) {
                 if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
                 selectedCells.push(cell);
                 // Atualiza saldo em tempo real
@@ -372,6 +379,8 @@
             document.getElementById('color-menu').style.display = 'none';
             document.getElementById('confirm-btn').style.display = 'none';
             colorMenuOpen = false;
+            eraseMode = false;
+            document.body.style.cursor = '';
         };
 
         function removeDrawnSquare(cell) {
@@ -521,6 +530,14 @@
                     obj.layer.setStyle({ opacity: 0, fillOpacity: 0 });
                 }
             });
+            // Atualiza cursor
+            if (eraseMode && colorMenuOpen) {
+                document.body.style.cursor = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'32\' height=\'32\'%3E%3Ctext x=\'0\' y=\'24\' font-size=\'24\'%3E🧽%3C/text%3E%3C/svg%3E") 16 16, pointer';
+            } else if (colorMenuOpen) {
+                document.body.style.cursor = 'pointer';
+            } else {
+                document.body.style.cursor = '';
+            }
         }
 
         map.on('zoomend', updateSquareVisibility);
@@ -531,9 +548,18 @@
                 previewSquares.forEach(sq => map.removeLayer(sq));
                 previewSquares = [];
                 selectedCells = [];
+                eraseMode = false;
+                document.body.style.cursor = '';
             }
             if (e.code === 'Space') {
                 spaceSelecting = true;
+            }
+            // Atalho E para modo erase
+            if (e.key === 'e' || e.key === 'E') {
+                if (colorMenuOpen) {
+                    eraseMode = !eraseMode;
+                    updateSquareVisibility();
+                }
             }
         });
         document.addEventListener('keyup', function(e) {
@@ -576,19 +602,18 @@
                 previewSquares.forEach(sq => map.removeLayer(sq));
                 previewSquares = [];
                 selectedCells = [];
+                eraseMode = false;
+                document.body.style.cursor = '';
             }
             if (e.code === 'Space') {
                 spaceSelecting = true;
             }
-            // Atalho P para abrir/fechar menu Paint
-            if (e.key === 'p' || e.key === 'P') {
-                e.preventDefault(); // Evita comportamentos padrão do navegador
-                
+            // Atalho C para abrir/fechar menu Paint
+            if (e.key === 'c' || e.key === 'C') {
+                e.preventDefault();
                 if (colorMenuOpen) {
-                    // Se menu está aberto, fecha
                     document.getElementById('close-menu').click();
                 } else {
-                    // Se menu está fechado, abre
                     document.getElementById('paint-btn').click();
                 }
             }
@@ -598,6 +623,31 @@
                 spaceSelecting = false;
             }
         });
+// Função para desselecionar pixel (modo erase)
+function eraseCell(latlng) {
+    const cell = snapToGrid(latlng);
+    // Remove da seleção se estiver presente
+    for (let i = selectedCells.length-1; i >= 0; i--) {
+        if (Math.abs(selectedCells[i].lat-cell.lat)<0.0000001 && Math.abs(selectedCells[i].lng-cell.lng)<0.0000001) {
+            selectedCells.splice(i,1);
+        }
+    }
+    // Remove preview do mapa
+    for (let i = previewSquares.length-1; i >= 0; i--) {
+        const bounds = previewSquares[i].getBounds();
+        const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
+        if (Math.abs(center[0]-cell.lat)<0.0000001 && Math.abs(center[1]-cell.lng)<0.0000001) {
+            map.removeLayer(previewSquares[i]);
+            previewSquares.splice(i,1);
+        }
+    }
+    // Atualiza saldo em tempo real
+    if (initialPixelCount !== null) {
+        let saldo = initialPixelCount - selectedCells.length;
+        if (saldo < 0) saldo = 0;
+        document.getElementById('pixel-count').textContent = saldo;
+    }
+}
 
         // ...existing code...
     </script>
