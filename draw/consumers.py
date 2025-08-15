@@ -169,25 +169,22 @@ class DrawConsumer(AsyncWebsocketConsumer):
             return
         # Lógica de pintura múltipla
         pixels_to_paint = []
+        color = None
         if data.get("pixels") and isinstance(data["pixels"], list):
             pixels_to_paint = data["pixels"]
-            color = data.get("color", "#ff0000")
+            # Se cada pixel tem cor individual, ignora o campo color global
         else:
             # Suporte tanto para formato antigo (lat/lng) quanto novo (x/y)
             if "x" in data and "y" in data:
-                # Novo formato: coordenadas inteiras
                 grid_x = int(data.get("x"))
                 grid_y = int(data.get("y"))
-                pixels_to_paint = [{"x": grid_x, "y": grid_y}]
+                pixels_to_paint = [{"x": grid_x, "y": grid_y, "color": data.get("color", "#ff0000") }]
             elif "lat" in data and "lng" in data:
-                # Formato antigo: lat/lng
                 lat = data.get("lat")
                 lng = data.get("lng")
-                pixels_to_paint = [{"lat": lat, "lng": lng}]
-            
+                pixels_to_paint = [{"lat": lat, "lng": lng, "color": data.get("color", "#ff0000") }]
             color = data.get("color", "#ff0000")
-            
-        if not pixels_to_paint or not color or not nickname:
+        if not pixels_to_paint or not nickname:
             return
         # Lógica de pixels
         user_key = f"user:{nickname}"
@@ -225,32 +222,29 @@ class DrawConsumer(AsyncWebsocketConsumer):
             try:
                 # Suporte tanto para formato antigo (lat/lng) quanto novo (x/y)
                 if "x" in px and "y" in px:
-                    # Novo formato: coordenadas inteiras
                     grid_x = int(px["x"])
                     grid_y = int(px["y"])
                     key = self.grid_key(grid_x, grid_y)
                     lat, lng = self.grid_to_lat_lng(grid_x, grid_y)
                 elif "lat" in px and "lng" in px:
-                    # Formato antigo: lat/lng (ainda suportado)
                     lat = float(px["lat"])
                     lng = float(px["lng"])
                     grid_x, grid_y = self.lat_lng_to_grid(lat, lng)
-                    key = f"{lat},{lng}"  # Mantém compatibilidade
+                    key = f"{lat},{lng}"
                 else:
                     continue
             except (TypeError, ValueError, KeyError):
                 continue
-                
-            if color == "transparent":
+            # Cor individual por pixel, se existir, senão usa global
+            px_color = px.get("color", color if color else "#ff0000")
+            if px_color == "transparent":
                 await redis.hdel("pixel_grid", key)
                 await redis.hdel("pixel_author", key)
                 painted_cells.append(key)
             else:
-                await redis.hset("pixel_grid", key, color)
+                await redis.hset("pixel_grid", key, px_color)
                 await redis.hset("pixel_author", key, nickname)
                 painted_cells.append(key)
-                
-            # Repassa para todos no grupo (usa coordenadas inteiras quando possível)
             await self.channel_layer.group_send(
                 self.room_group_name,
                 {
@@ -259,7 +253,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
                     'y': grid_y,
                     'lat': lat,
                     'lng': lng,
-                    'color': color,
+                    'color': px_color,
                 }
             )
         # Consome saldo apenas dos pixels realmente pintados
