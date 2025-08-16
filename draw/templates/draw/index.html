@@ -180,6 +180,7 @@
         let previewSquares = [];
         let selecting = false;
         let spaceSelecting = false;
+        let lastMouseEvent = null;
         let colorMenuOpen = false;
         let loadedRegions = new Set(); // Cache de regiões já carregadas
         let drawnSquares = []; // Movido para cá para estar no escopo global
@@ -316,6 +317,7 @@
             }
         });
         map.on('mousemove', function(e) {
+            lastMouseEvent = e; // Guarda a posição atual do mouse
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - 11) return;
             // Erase múltiplo se espaço pressionado
@@ -643,7 +645,17 @@
                 document.body.style.cursor = '';
             }
             if (e.code === 'Space') {
-                spaceSelecting = true;
+                e.preventDefault(); // Evita scroll da página
+                if (!spaceSelecting) {
+                    spaceSelecting = true;
+                    // Seleciona pixel onde o mouse está quando espaço é pressionado
+                    if (colorMenuOpen && selectedColor && lastMouseEvent) {
+                        const cell = snapToGrid(lastMouseEvent.latlng);
+                        if (!selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) {
+                            addPreviewCell(lastMouseEvent.latlng, false);
+                        }
+                    }
+                }
             }
             // Atalho E para modo erase
             if (e.key === 'e' || e.key === 'E') {
@@ -687,18 +699,8 @@
             }
         });
 
-        // ESC key clears selection, P key toggles Paint menu
+        // ESC key clears selection, C key toggles Paint menu
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                previewSquares.forEach(sq => map.removeLayer(sq));
-                previewSquares = [];
-                selectedCells = [];
-                eraseMode = false;
-                document.body.style.cursor = '';
-            }
-            if (e.code === 'Space') {
-                spaceSelecting = true;
-            }
             // Atalho C para abrir/fechar menu Paint
             if (e.key === 'c' || e.key === 'C') {
                 e.preventDefault();
