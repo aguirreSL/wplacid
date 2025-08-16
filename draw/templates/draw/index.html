@@ -259,6 +259,8 @@
             if (initialPixelCount === null) {
               initialPixelCount = parseInt(document.getElementById('pixel-count').textContent);
             }
+            // Seleciona automaticamente a cor (pink xet na primeira vez, última usada depois)
+            selectColorButton(selectedColor);
           }
         };
         document.getElementById('close-menu').onclick = function() {
@@ -281,12 +283,24 @@
         colorMenuOpen = false;
 
         // Color button logic
-        let selectedColor = '#ff69b4';
+        // Recupera última cor usada ou usa pink xet como padrão
+        let selectedColor = localStorage.getItem('lastUsedColor') || '#ff69b4';
+        
+        function selectColorButton(color) {
+            selectedColor = color;
+            document.querySelectorAll('.color-btn').forEach(b => b.style.outline = 'none');
+            const targetBtn = document.querySelector(`[data-color="${color}"]`);
+            if (targetBtn) {
+                targetBtn.style.outline = '3px solid #2176ff';
+            }
+        }
+        
         document.querySelectorAll('.color-btn').forEach(btn => {
             btn.onclick = function() {
-                selectedColor = btn.getAttribute('data-color');
-                document.querySelectorAll('.color-btn').forEach(b => b.style.outline = 'none');
-                btn.style.outline = '3px solid #2176ff';
+                const color = btn.getAttribute('data-color');
+                selectColorButton(color);
+                // Salva a cor selecionada no localStorage
+                localStorage.setItem('lastUsedColor', color);
             };
         });
         document.getElementById('custom-color').oninput = function() {
