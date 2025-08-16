@@ -4,7 +4,9 @@
     <title>WplaCid</title>
     <style>
         /* Força cursor default em toda a área do mapa Leaflet */
-        #map, .leaflet-container, .leaflet-interactive, .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-pane, .leaflet-overlay-pane, .leaflet-tile, .leaflet-popup, .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+        #map, .leaflet-container, .leaflet-interactive, .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-pane, .leaflet-overlay-pane, .leaflet-tile, .leaflet-popup, .leaflet-popup-content-wrapper, .leaflet-popup-content, .leaflet-control, .leaflet-clickable {
+            cursor: default !important;
+        }per, .leaflet-popup-tip {
             cursor: default !important;
         }
         html, body { height: 100%; margin: 0; padding: 0; }
@@ -122,14 +124,23 @@
 
         // Leaflet map
         const map = L.map('map', {
-          zoomSnap: 1,
+          zoomControl: false,
+          attributionControl: false,
+          maxZoom: 19,
+          minZoom: 2,
+          zoomSnap: 0.5,
+          zoomDelta: 0.5,
           zoomAnimation: true,
-          wheelPxPerZoomLevel: 120
+          fadeAnimation: true,
+          markerZoomAnimation: true,
+          wheelPxPerZoomLevel: 80
         }).setView([-20.348404, 57.552152], 12);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        // Tiles mais leves e smooth
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
             maxZoom: 19,
-            attribution: '© OpenStreetMap'
+            attribution: '© OpenStreetMap © CartoDB',
+            subdomains: 'abcd'
         }).addTo(map);
 
         ws.onopen = function() {
@@ -193,10 +204,14 @@
         // Carregamento dinâmico de pixels por região
         function loadPixelsForCurrentView() {
             const currentZoom = map.getZoom();
-            // Só carrega pixels se zoom >= gridZoom (steps de 0.5)
-            if (currentZoom + 0.001 < gridZoom) {
+            const maxZoom = map.getMaxZoom();
+            
+            // Só carrega pixels quando bem próximo (zoom >= maxZoom - 7)
+            if (currentZoom < maxZoom - 7) {
+                // Remove todos os pixels quando zoom distante para melhor performance
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
+                loadedRegions.clear(); // Limpa cache para recarregar quando voltar
                 return;
             }
 
@@ -226,8 +241,16 @@
             }
         }
 
-        // Eventos do mapa para carregamento dinâmico
-        map.on('zoomend moveend', loadPixelsForCurrentView);
+        // Debounce para otimizar carregamento
+        let loadTimeout;
+        function debouncedLoadPixels() {
+            clearTimeout(loadTimeout);
+            loadTimeout = setTimeout(loadPixelsForCurrentView, 200);
+        }
+
+        // Eventos do mapa para carregamento dinâmico com debounce
+        map.on('zoomend', loadPixelsForCurrentView);
+        map.on('moveend', debouncedLoadPixels);
         
         // Carrega pixels iniciais após conectar WebSocket
         ws.onopen = function() {
@@ -318,7 +341,7 @@
         // Seleção de células no mapa
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 10) return;
+            if (currentZoom < maxZoom - 6) return; // Zoom mais restritivo
             if (eraseMode && colorMenuOpen) {
                 selecting = true;
                 eraseCell(e.latlng);
@@ -336,7 +359,7 @@
         map.on('mousemove', function(e) {
             lastMouseEvent = e; // Guarda a posição atual do mouse
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 11) return;
+            if (currentZoom < maxZoom - 7) return; // Zoom mais restritivo para mousemove
             // Erase múltiplo se espaço pressionado
             if (eraseMode && colorMenuOpen && (selecting || spaceSelecting)) {
                 eraseCell(e.latlng);
@@ -524,7 +547,7 @@
             // Handler para pixels carregados por região
             if (data.action === 'region_pixels' && data.pixels) {
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 10;
+                const minVisibleZoom = maxZoom - 6; // Mais restritivo - só mostra bem próximo
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
@@ -553,7 +576,7 @@
                 if (!data.color) return; // Só processa se tiver cor
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 10;
+                const minVisibleZoom = maxZoom - 6; // Mais restritivo
                 const size = 20;
                 
                 // Converte coordenadas (suporta tanto formato antigo lat/lng quanto novo x/y)
@@ -726,7 +749,7 @@
                 const cell = snapToGrid(e.latlng);
                 // Só consulta info se menu fechado e zoom máximo
                 const currentZoom = map.getZoom();
-                if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 11) {
+                if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 7) { // Mais restritivo para consulta
                     if (window.ws) {
                         // Marca que estamos aguardando info para mostrar o box
                         awaitingPixelInfo = true;
