@@ -92,6 +92,8 @@ O sistema WebSocket suporta as seguintes ações:
 
 - **Event Listeners Limpos**: Removidos event listeners duplicados de keydown/keyup que causavam conflitos na detecção de teclas, garantindo funcionamento consistente dos atalhos.
 
+- **Info Box Inteligente**: Corrigido comportamento do box de informações do pixel para aparecer APENAS quando usuário clica explicitamente para consultar um pixel (com menu fechado). Não aparece mais automaticamente após pintar, eliminando poluição visual durante a pintura. Adicionado botão X para fechar manualmente, mantendo auto-hide após 5 segundos.
+
 ### Correções Técnicas de Estabilidade
 - **Prevenção de Scroll Indevido**: Adicionado `preventDefault()` na barra de espaço para evitar scroll da página durante seleção múltipla.
 
