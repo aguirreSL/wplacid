@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -8,9 +9,23 @@ import time
 import threading
 import redis.asyncio as aioredis
 
+class CustomUnicodeUsernameValidator(UnicodeUsernameValidator):
+    """Custom username validator that allows spaces"""
+    regex = r'^[\w\s.@+-]+\Z'
+    message = 'Enter a valid username. This value may contain only letters, numbers, spaces, and @/./+/-/_ characters.'
+
 class CustomUser(AbstractUser):
-	pixels = models.IntegerField(default=1000)
-	max_pixels = models.IntegerField(default=1000)
+    # Override username field to allow spaces
+    username = models.CharField(
+        max_length=150,
+        unique=True,
+        validators=[CustomUnicodeUsernameValidator()],
+        error_messages={
+            'unique': "A user with that username already exists.",
+        },
+    )
+    pixels = models.IntegerField(default=1000)
+    max_pixels = models.IntegerField(default=1000)
 
 @receiver(post_save, sender=CustomUser)
 def sync_user_to_redis(sender, instance, **kwargs):
