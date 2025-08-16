@@ -81,10 +81,14 @@ O sistema WebSocket suporta as seguintes ações:
 
 - **Função JavaScript Duplicada**: Removida definição duplicada de `removePreviewSquare` que causava conflitos e erro "not a function", impedindo a renderização correta dos pixels.
 
+- **Concorrência WebSocket na Seleção**: Corrigido bug crítico onde pixels selecionados com barra de espaço não eram pintados. O problema estava em múltiplas chamadas WebSocket assíncronas que sobrescreviam `ws.onmessage` durante movimento rápido. Agora seleção com espaço usa lógica síncrona para 100% de confiabilidade.
+
 ### Melhorias de Experiência do Usuário  
 - **Seleção Automática de Cor Pink XET**: Na primeira vez que o menu de cores é aberto, automaticamente seleciona a cor pink XET (#ff69b4 🩷). Nas próximas vezes, seleciona a última cor utilizada, salva no localStorage do navegador.
 
 - **Memória de Última Cor Usada**: Sistema inteligente que lembra da cor preferida do usuário entre sessões, melhorando significativamente a experiência de pintura ao evitar reselecionar cores constantemente.
+
+- **Atalho C como Toggle**: Corrigido atalho C para funcionar como toggle real - abre menu se fechado, fecha se aberto. Função close-menu agora realmente fecha o menu ao invés de mantê-lo aberto.
 
 - **Event Listeners Limpos**: Removidos event listeners duplicados de keydown/keyup que causavam conflitos na detecção de teclas, garantindo funcionamento consistente dos atalhos.
 
