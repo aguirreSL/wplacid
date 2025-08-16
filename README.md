@@ -1,15 +1,112 @@
+Bem-vindo ao projeto **WPlacid.xet**! Este é um sistema colaborativo de pintura de pixels sobre o mapa, inspirado no famoso wplace.live, criado especialmente para a comunidade **Cid Cidoso** (XET).
+
+## Sobre a Comunidade
+Este projeto é dedicado à comunidade **Cid Cidoso** (XET), para promover interação, criatividade e diversão entre os membros. Sinta-se livre para contribuir, sugerir melhorias ou simplesmente pintar o mapa!
+
+---
+
+**Feito com carinho para o XET!**
+
+## O que é?
+
+WPlacidoso.xet permite que usuários pintem quadrados de 20x20 metros em um grid sobre o mapa mundial, de forma colaborativa e em tempo real. Cada usuário tem um limite de pixels para pintar, que se recarrega ao longo do tempo. O objetivo é criar arte coletiva, marcar território ou simplesmente se divertir com a galera do XET!
+
+## Resumo Técnico
+
+WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. 
+
+**Principais funcionalidades:**
+- **Sistema de coordenadas inteiras**: Grid organizado com pixels (x,y) ao invés de lat/lng decimais
+- **Interface vertical compacta**: Layout lateral esquerdo economiza espaço na tela
+- **Atalhos de teclado**: Tecla c para Cor, Espaço para seleção, ESC para cancelar
+- Saldo dinâmico de pixels com recarga global automática (30s)
+- Sistema de carregamento dinâmico por região/zoom para performance
+- Seleção múltipla de pixels e preview em tempo real
+- Timer global sincronizado entre todos os usuários
+- Painel admin completo para gestão de usuários
+- WebSocket para comunicação em tempo real
+
+* Principais tecnologias:
+- Django 5.2.5
+- Channels/Daphne (ASGI)
+- Redis (grid, saldo, tempo real)
+- PostgreSQL (usuários, admin, sessões)
+- Leaflet.js (mapa)
+- Railway (deploy cloud)
+- Whitenoise (static files)
+
+---
+
+## Funcionalidades
+- Cadastro e login de usuários (Apelido do Xet + Senha)
+- Perfil para editar apelido e senha
+- **Coordenadas inteiras**: Sistema de grid organizado com pixels (x,y) como (1,1), (1,2)
+- Limite de pixels por usuário (recarrega automaticamente a cada 30s)
+- **Interface vertical compacta**: Botão Paint e cores na lateral esquerda, economia de espaço
+- **Atalho de teclado P**: Abre/fecha menu Paint rapidamente
+- **Carregamento dinâmico**: Pixels carregados apenas por região visível e zoom
+- **Performance otimizada**: Não carrega todos os pixels de uma vez
+- Pintura colaborativa em tempo real
+- Seleção múltipla de pixels (segure espaço)
+- Preview colorido antes de confirmar
+- Timer global sincronizado entre usuários
+- Visualização do mapa com grid interativo
+- Administração completa de usuários
+
+## WebSocket Actions Disponíveis
+
+O sistema WebSocket suporta as seguintes ações:
+
+1. **get_pixels**: Consulta saldo atual do usuário
+2. **load_region**: Carrega pixels de uma região específica do mapa
+3. **get_pixel_info**: Consulta informações de um pixel específico (cor, autor)
+4. **Pintura individual**: Envio de lat/lng/color para pintar pixel
+5. **Pintura múltipla**: Envio de array de pixels para pintura em lote
+
+---
+
+
+
+
 # Bugs Corrigidos
+
+## 16/08/2025
+
+### Correções Críticas de Funcionalidade
+- **Persistência de Pixels Resolvida**: Corrigido bug crítico onde pixels desapareciam após refresh da página. O problema estava na função duplicada `removePreviewSquare` e sintaxe JavaScript incorreta que impedia o carregamento correto dos pixels via WebSocket.
+
+- **Seleção com Barra de Espaço Otimizada**: Implementado comportamento correto da seleção múltipla - ao pressionar espaço, seleciona o pixel onde o mouse está; mantendo pressionado e movendo, seleciona pixels adicionais; ao soltar, para a seleção. Adicionado rastreamento preciso da posição do mouse.
+
+- **Prevenção de Duplicatas na Seleção**: Corrigida lógica que permitia selecionar o mesmo pixel múltiplas vezes, causando aumento indevido de opacidade. Agora verifica se o pixel já está selecionado antes de adicionar novamente.
+
+- **Função JavaScript Duplicada**: Removida definição duplicada de `removePreviewSquare` que causava conflitos e erro "not a function", impedindo a renderização correta dos pixels.
+
+### Melhorias de Experiência do Usuário  
+- **Seleção Automática de Cor Pink XET**: Na primeira vez que o menu de cores é aberto, automaticamente seleciona a cor pink XET (#ff69b4 🩷). Nas próximas vezes, seleciona a última cor utilizada, salva no localStorage do navegador.
+
+- **Memória de Última Cor Usada**: Sistema inteligente que lembra da cor preferida do usuário entre sessões, melhorando significativamente a experiência de pintura ao evitar reselecionar cores constantemente.
+
+- **Event Listeners Limpos**: Removidos event listeners duplicados de keydown/keyup que causavam conflitos na detecção de teclas, garantindo funcionamento consistente dos atalhos.
+
+### Correções Técnicas de Estabilidade
+- **Prevenção de Scroll Indevido**: Adicionado `preventDefault()` na barra de espaço para evitar scroll da página durante seleção múltipla.
+
+- **Sintaxe JavaScript Corrigida**: Corrigidas chaves extras e estrutura inconsistente no `ws.onmessage` que causavam erros de compilação e falhas na comunicação WebSocket.
+
+- **Carregamento de Região Otimizado**: Restaurada lógica correta de cache de regiões (`loadedRegions`) para evitar recarregamentos desnecessários de pixels, melhorando performance.
+
 ## 15/08/2025
-## 13/08/2025
-...existing code...
 
-- **Seleção única com menu fechado**: Agora, ao selecionar um pixel com o menu de cores fechado, apenas um pixel é selecionado, exibido em cinza bem transparente com borda preta fina para fácil visualização.
- **Cursor dos botões**: O cursor dos botões das telas de login, registro, perfil e admin_users foi alterado de "pointer" para "default" para exibir a setinha padrão em vez da "maozinha".
-- **Pixels pintados permanecem visíveis**: Após clicar em "Salvar pintura", os pixels pintados permanecem sólidos no mapa, eliminando o bug de desaparecimento.
-- **Forms de perfil exibidos sob demanda**: Na página de perfil, os formulários para mudar apelido e senha só aparecem ao clicar nos respectivos links, deixando a interface mais limpa.
-- **Validação de senha**: O formulário de mudança de senha exige senha atual, nova senha e confirmação, com validação para garantir que as senhas coincidem.
-- **Melhorias de usabilidade**: Ajustes visuais e funcionais para garantir que a experiência de seleção, pintura e edição de perfil seja intuitiva e sem bugs.
+### Refinamentos de Interface e UX
+- **Cursor Padrão Unificado**: Implementado cursor "default" (setinha) em toda a aplicação, sobrescrevendo o padrão "pointer" (maozinha) dos navegadores. Alteração aplicada em botões, inputs, mapa e toda área interativa para consistência visual.
 
+- **Box de Informação Simplificada**: Removidas coordenadas lat/lng do box de informação do pixel, exibindo apenas as coordenadas inteiras do grid (x, y) para melhor clareza e organização.
+
+- **Cursor do Mapa Corrigido**: Forçado cursor default em toda a área do mapa Leaflet, removendo o pointer que aparecia sobre o grid de pixels, garantindo experiência visual consistente.
+
+- **Alerta de Saldo Insuficiente**: Adicionada mensagem clara quando o usuário tenta pintar mais pixels do que tem disponível, melhorando feedback durante a pintura.
+
+- **Preview Removido Antes de Pintar**: Corrigida lógica para remover camada de preview antes de desenhar pixel sólido, evitando sobreposição visual e garantindo renderização limpa.
 
 ## 14/08/2025
 
@@ -62,6 +159,12 @@
 - Correção: saldo de pixels agora é recarregado automaticamente a cada 30 segundos (intervalo ajustado no frontend).
 - O balde de pixel (max_pixels) é atualizado dinamicamente na interface do usuário.
 - Ajustes em draw/templates/draw/index.html e draw/views.py para garantir sincronização e exibição dos valores em tempo real.
+- **Seleção única com menu fechado**: Agora, ao selecionar um pixel com o menu de cores fechado, apenas um pixel é selecionado, exibido em cinza bem transparente com borda preta fina para fácil visualização.
+ **Cursor dos botões**: O cursor dos botões das telas de login, registro, perfil e admin_users foi alterado de "pointer" para "default" para exibir a setinha padrão em vez da "maozinha".
+- **Pixels pintados permanecem visíveis**: Após clicar em "Salvar pintura", os pixels pintados permanecem sólidos no mapa, eliminando o bug de desaparecimento.
+- **Forms de perfil exibidos sob demanda**: Na página de perfil, os formulários para mudar apelido e senha só aparecem ao clicar nos respectivos links, deixando a interface mais limpa.
+- **Validação de senha**: O formulário de mudança de senha exige senha atual, nova senha e confirmação, com validação para garantir que as senhas coincidem.
+- **Melhorias de usabilidade**: Ajustes visuais e funcionais para garantir que a experiência de seleção, pintura e edição de perfil seja intuitiva e sem bugs.
 
 
 ## 12/08/2025
@@ -73,12 +176,6 @@
 - Preview colorido: pixels selecionados aparecem com a cor escolhida e transparência, igual ao wplace.live.
 - Saldo de pixels dinâmico: ao selecionar, o saldo diminui; ao cancelar, o saldo é restaurado; ao confirmar, o saldo é subtraído definitivamente.
 - Pintura em lote: ao confirmar, todos os pixels selecionados são pintados de uma vez e o backend subtrai o saldo corretamente.
-
-# Atualizações
-
-
-## 12/08/2025
-
 - O número de pixels disponíveis agora é atualizado em tempo real via WebSocket, sem precisar recarregar a página.
 - O painel de administração permite editar tanto o número atual quanto o máximo de pixels de qualquer usuário diretamente pela interface.
 - A lógica de recarga de pixels foi aprimorada: cada usuário recebe até 4 pixels por minuto (1 a cada 15 segundos), até atingir seu limite máximo.
@@ -89,56 +186,7 @@
 - Correção: preview da seleção mostra a cor escolhida, não azul.
 - Ao clicar em um pixel no mapa, aparece uma box com informações: cor e quem pintou (ou "não pintado" se estiver vazio), inspirado no wplace.
 
----
-# WPlacidoso.xet
 
-## Resumo Técnico
-
-WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. 
-
-**Principais funcionalidades:**
-- **Sistema de coordenadas inteiras**: Grid organizado com pixels (x,y) ao invés de lat/lng decimais
-- **Interface vertical compacta**: Layout lateral esquerdo economiza espaço na tela
-- **Atalhos de teclado**: Tecla P para Paint, Espaço para seleção, ESC para cancelar
-- Saldo dinâmico de pixels com recarga global automática (30s)
-- Sistema de carregamento dinâmico por região/zoom para performance
-- Seleção múltipla de pixels e preview em tempo real
-- Timer global sincronizado entre todos os usuários
-- Painel admin completo para gestão de usuários
-- WebSocket para comunicação em tempo real
-
-Principais tecnologias:
-- Django 5.2.5
-- Channels/Daphne (ASGI)
-- Redis (grid, saldo, tempo real)
-- PostgreSQL (usuários, admin, sessões)
-- Leaflet.js (mapa)
-- Railway (deploy cloud)
-- Whitenoise (static files)
-
----
-
-Bem-vindo ao projeto **WPlacidoso.xet**! Este é um sistema colaborativo de pintura de pixels sobre o mapa, inspirado no famoso wplace.live, criado especialmente para a comunidade **Cid Cidoso** (XET).
-
-## O que é?
-
-WPlacidoso.xet permite que usuários pintem quadrados de 20x20 metros em um grid sobre o mapa mundial, de forma colaborativa e em tempo real. Cada usuário tem um limite de pixels para pintar, que se recarrega ao longo do tempo. O objetivo é criar arte coletiva, marcar território ou simplesmente se divertir com a galera do XET!
-
-## Funcionalidades
-- Cadastro e login de usuários (Apelido do Xet + Senha)
-- Perfil para editar apelido e senha
-- **Coordenadas inteiras**: Sistema de grid organizado com pixels (x,y) como (1,1), (1,2)
-- Limite de pixels por usuário (recarrega automaticamente a cada 30s)
-- **Interface vertical compacta**: Botão Paint e cores na lateral esquerda, economia de espaço
-- **Atalho de teclado P**: Abre/fecha menu Paint rapidamente
-- **Carregamento dinâmico**: Pixels carregados apenas por região visível e zoom
-- **Performance otimizada**: Não carrega todos os pixels de uma vez
-- Pintura colaborativa em tempo real
-- Seleção múltipla de pixels (segure espaço)
-- Preview colorido antes de confirmar
-- Timer global sincronizado entre usuários
-- Visualização do mapa com grid interativo
-- Administração completa de usuários
 
 
 ## Instalação Local e Produção (Railway)
@@ -305,24 +353,3 @@ python manage.py pixel_recharge &
 daphne -b 0.0.0.0 -p 8000 core.asgi:application
 ```
 
-## WebSocket Actions Disponíveis
-
-O sistema WebSocket suporta as seguintes ações:
-
-1. **get_pixels**: Consulta saldo atual do usuário
-2. **load_region**: Carrega pixels de uma região específica do mapa
-3. **get_pixel_info**: Consulta informações de um pixel específico (cor, autor)
-4. **Pintura individual**: Envio de lat/lng/color para pintar pixel
-5. **Pintura múltipla**: Envio de array de pixels para pintura em lote
-
----
-
-## Sobre a Comunidade
-Este projeto é dedicado à comunidade **Cid Cidoso** (XET), para promover interação, criatividade e diversão entre os membros. Sinta-se livre para contribuir, sugerir melhorias ou simplesmente pintar o mapa!
-
----
-
-**Feito com carinho para o XET!**
-
-# wplacid
-Projeto colaborativo de pintura de pixels sobre o mapa, inspirado no wplace.live, feito para o XET.
