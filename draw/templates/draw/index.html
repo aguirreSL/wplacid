@@ -128,12 +128,12 @@
           attributionControl: false,
           maxZoom: 19,
           minZoom: 2,
-          zoomSnap: 0.5,
-          zoomDelta: 0.5,
+          zoomSnap: 0.25,
+          zoomDelta: 0.25,
           zoomAnimation: true,
           fadeAnimation: true,
           markerZoomAnimation: true,
-          wheelPxPerZoomLevel: 80
+          wheelPxPerZoomLevel: 50  // Easier zooming - less wheel effort
         }).setView([-20.348404, 57.552152], 12);
 
         // Tiles mais leves e smooth
@@ -167,21 +167,21 @@
         // Delta por pixel = 20m / 111000m ≈ 0.00018 graus
         const PIXEL_SIZE_DEGREES = gridSizeMeters / 111000;
         
-        // Converte lat/lng para coordenadas inteiras do grid
+        // Converte lat/lng para coordenadas inteiras do grid com arredondamento consistente
         function latLngToGrid(lat, lng) {
-            const gridX = Math.round(lng / PIXEL_SIZE_DEGREES);
-            const gridY = Math.round(lat / PIXEL_SIZE_DEGREES);
+            const gridX = Math.floor(lng / PIXEL_SIZE_DEGREES + 0.5); // Consistent rounding
+            const gridY = Math.floor(lat / PIXEL_SIZE_DEGREES + 0.5); // Consistent rounding
             return { x: gridX, y: gridY };
         }
         
-        // Converte coordenadas inteiras do grid para lat/lng
+        // Converte coordenadas inteiras do grid para lat/lng (centro do pixel)
         function gridToLatLng(gridX, gridY) {
             const lat = gridY * PIXEL_SIZE_DEGREES;
             const lng = gridX * PIXEL_SIZE_DEGREES;
             return { lat, lng };
         }
         
-        // Snap para o grid usando coordenadas inteiras
+        // Snap para o grid usando coordenadas inteiras - sempre retorna centro do pixel
         function snapToGrid(latlng) {
             const grid = latLngToGrid(latlng.lat, latlng.lng);
             return gridToLatLng(grid.x, grid.y);
@@ -206,8 +206,8 @@
             const currentZoom = map.getZoom();
             const maxZoom = map.getMaxZoom();
             
-            // Só carrega pixels quando bem próximo (zoom >= maxZoom - 7)
-            if (currentZoom < maxZoom - 7) {
+            // Relaxed zoom restriction - pixels visible a bit earlier
+            if (currentZoom < maxZoom - 8) {
                 // Remove todos os pixels quando zoom distante para melhor performance
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
@@ -341,7 +341,7 @@
         // Seleção de células no mapa
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 6) return; // Zoom mais restritivo
+            if (currentZoom < maxZoom - 7) return; // Slightly relaxed
             if (eraseMode && colorMenuOpen) {
                 selecting = true;
                 eraseCell(e.latlng);
@@ -359,7 +359,7 @@
         map.on('mousemove', function(e) {
             lastMouseEvent = e; // Guarda a posição atual do mouse
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 7) return; // Zoom mais restritivo para mousemove
+            if (currentZoom < maxZoom - 8) return; // Slightly relaxed for mousemove
             // Erase múltiplo se espaço pressionado
             if (eraseMode && colorMenuOpen && (selecting || spaceSelecting)) {
                 eraseCell(e.latlng);
@@ -547,7 +547,7 @@
             // Handler para pixels carregados por região
             if (data.action === 'region_pixels' && data.pixels) {
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 6; // Mais restritivo - só mostra bem próximo
+                const minVisibleZoom = maxZoom - 8; // Relaxed visibility
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
@@ -576,7 +576,7 @@
                 if (!data.color) return; // Só processa se tiver cor
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 6; // Mais restritivo
+                const minVisibleZoom = maxZoom - 8; // Relaxed visibility
                 const size = 20;
                 
                 // Converte coordenadas (suporta tanto formato antigo lat/lng quanto novo x/y)
@@ -652,10 +652,11 @@
         };
 
         function getSquareBounds(lat, lng, sizeMeters) {
-            const delta = sizeMeters / 111000 / 2;
+            // Use half the pixel size for perfect grid alignment
+            const halfPixel = PIXEL_SIZE_DEGREES / 2;
             return [
-                [lat - delta, lng - delta],
-                [lat + delta, lng + delta]
+                [lat - halfPixel, lng - halfPixel],
+                [lat + halfPixel, lng + halfPixel]
             ];
         }
 
@@ -749,7 +750,7 @@
                 const cell = snapToGrid(e.latlng);
                 // Só consulta info se menu fechado e zoom máximo
                 const currentZoom = map.getZoom();
-                if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 7) { // Mais restritivo para consulta
+                if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 8) { // Relaxed for pixel info
                     if (window.ws) {
                         // Marca que estamos aguardando info para mostrar o box
                         awaitingPixelInfo = true;
