@@ -2,8 +2,11 @@
 import json
 import sys
 import redis
+import os
 
-def draw_grid_on_map(grid_path, start_x, start_y, redis_url='redis://localhost:6379/0', color_palette=None):
+def draw_grid_on_map(grid_path, start_x, start_y, redis_url=None, color_palette=None):
+    if redis_url is None:
+        redis_url = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
     # Load grid from JSON
     with open(grid_path, 'r') as f:
         grid = json.load(f)
@@ -32,5 +35,5 @@ if __name__ == "__main__":
     grid_path = sys.argv[1]
     start_x = int(sys.argv[2])
     start_y = int(sys.argv[3])
-    redis_url = sys.argv[4] if len(sys.argv) > 4 else 'redis://localhost:6379/0'
+    redis_url = sys.argv[4] if len(sys.argv) > 4 else os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
     draw_grid_on_map(grid_path, start_x, start_y, redis_url)
