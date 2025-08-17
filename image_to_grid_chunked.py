@@ -7,10 +7,10 @@ import json
 import time
 
 def image_to_grid_chunked():
-    """Convert image_to_draw.jpg to grid pixels in smaller chunks to avoid memory issues"""
+    """Convert output_pixelart.jpg to grid pixels in smaller chunks to avoid memory issues"""
     
     # Load image
-    image_path = "draw/static/draw/image_to_draw.jpg"
+    image_path = "draw/static/draw/output_pixelart.jpg"
     if not os.path.exists(image_path):
         print(f"❌ Image not found: {image_path}")
         return
