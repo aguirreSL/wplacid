@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WPlacid - Backup Management</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .backup-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e9ecef;
+        }
+        .backup-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        .backup-button:hover {
+            background: #218838;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2196f3;
+        }
+        .status {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 WPlacid Backup Management</h1>
+        
+        <div class="info-box">
+            <h3>💡 Railway Backup System</h3>
+            <p>This system works with Railway's ephemeral storage. Backups are generated on-demand and downloaded immediately since files don't persist between deployments.</p>
+        </div>
+        
+        <div class="backup-section">
+            <h3>📊 Current Grid Status</h3>
+            <div id="status" class="status loading">Loading stats...</div>
+            <div class="stats" id="stats" style="display: none;">
+                <div class="stat-item">
+                    <div class="stat-number" id="pixel-count">-</div>
+                    <div>Painted Pixels</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="user-count">-</div>
+                    <div>Registered Users</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="backup-section">
+            <h3>💾 Create Backup</h3>
+            <p>Download a complete backup of the current grid state. This includes all painted pixels and user data.</p>
+            <button class="backup-button" onclick="downloadBackup()">
+                📥 Download Backup Now
+            </button>
+            <div id="backup-status"></div>
+        </div>
+        
+        <div class="warning-box">
+            <h4>⚠️ Important Notes:</h4>
+            <ul>
+                <li>Backups are generated in real-time from Redis</li>
+                <li>Files are temporary and don't persist on Railway</li>
+                <li>Download backups immediately after creation</li>
+                <li>Store backups safely on your local machine or cloud storage</li>
+                <li>For scheduled backups, consider using Railway cron jobs or external services</li>
+            </ul>
+        </div>
+        
+        <div class="backup-section">
+            <h3>🔄 Manual Backup Options</h3>
+            <p>For developers: You can also create backups using the management command:</p>
+            <code style="background: #f1f1f1; padding: 10px; border-radius: 5px; display: block; margin: 10px 0;">
+                # In Railway console or local environment:<br>
+                python manage.py backup_grid
+            </code>
+        </div>
+    </div>
+
+    <script>
+        async function loadStats() {
+            try {
+                const response = await fetch('/backup/status/');
+                const data = await response.json();
+                
+                if (data.error) {
+                    document.getElementById('status').textContent = `Error: ${data.error}`;
+                    document.getElementById('status').className = 'status error';
+                } else {
+                    document.getElementById('pixel-count').textContent = data.total_pixels;
+                    document.getElementById('user-count').textContent = data.total_users;
+                    document.getElementById('stats').style.display = 'flex';
+                    document.getElementById('status').textContent = `Last updated: ${new Date(data.last_check).toLocaleString()}`;
+                    document.getElementById('status').className = 'status success';
+                }
+            } catch (error) {
+                document.getElementById('status').textContent = `Failed to load stats: ${error.message}`;
+                document.getElementById('status').className = 'status error';
+            }
+        }
+
+        async function downloadBackup() {
+            const button = event.target;
+            const statusDiv = document.getElementById('backup-status');
+            
+            button.disabled = true;
+            button.textContent = '⏳ Creating backup...';
+            statusDiv.innerHTML = '<div class="status loading">Generating backup file...</div>';
+            
+            try {
+                const response = await fetch('/backup/download/');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                // Get filename from response headers or generate one
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'wplacid_backup.json';
+                if (contentDisposition) {
+                    const match = contentDisposition.match(/filename="(.+)"/);
+                    if (match) filename = match[1];
+                }
+                
+                // Create download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                statusDiv.innerHTML = `<div class="status success">✅ Backup downloaded: ${filename}</div>`;
+                
+                // Refresh stats
+                loadStats();
+                
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="status error">❌ Backup failed: ${error.message}</div>`;
+            } finally {
+                button.disabled = false;
+                button.textContent = '📥 Download Backup Now';
+            }
+        }
+
+        // Load stats on page load
+        loadStats();
+        
+        // Refresh stats every 30 seconds
+        setInterval(loadStats, 30000);
+    </script>
+</body>
+</html>

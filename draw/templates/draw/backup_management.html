@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Backup Management - WPlacid</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            background: #2176ff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover {
+            background: #1557b8;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .backup-list {
+            margin-top: 20px;
+        }
+        .backup-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+        }
+        .backup-info {
+            flex: 1;
+        }
+        .backup-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            display: none;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><span class="emoji">💾</span>WPlacid Grid Backup Management</h1>
+        <p>Create, download and manage backups of the painted pixel grid</p>
+    </div>
+
+    <div class="card">
+        <h2><span class="emoji">🎨</span>Create New Backup</h2>
+        <p>Create a complete backup of all painted pixels and user data. The backup will include all pixel colors, positions, and user information.</p>
+        
+        <div id="status" class="status"></div>
+        
+        <button id="createBackup" class="btn btn-success">
+            <span class="emoji">💾</span>Create Backup Now
+        </button>
+        
+        <div id="loading" style="display: none; margin-top: 10px;">
+            <span class="emoji">⏳</span>Creating backup, please wait...
+        </div>
+    </div>
+
+    <div class="card">
+        <h2><span class="emoji">📋</span>Available Backups</h2>
+        
+        {% if backups %}
+            <div class="backup-list">
+                {% for backup in backups %}
+                <div class="backup-item">
+                    <div class="backup-info">
+                        <strong>{{ backup.filename }}</strong><br>
+                        <small>
+                            <span class="emoji">📅</span>Created: {{ backup.created }} | 
+                            <span class="emoji">📊</span>Size: {{ backup.size_kb|floatformat:1 }} KB
+                        </small>
+                    </div>
+                    <div class="backup-actions">
+                        <a href="/backup/download/{{ backup.filename }}" class="btn">
+                            <span class="emoji">⬇️</span>Download
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p><span class="emoji">📭</span>No backups found. Create your first backup!</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2><span class="emoji">ℹ️</span>About Backups</h2>
+        <ul>
+            <li><strong>Automatic Cleanup:</strong> Backups older than 30 days are automatically removed</li>
+            <li><strong>Content:</strong> Each backup contains all painted pixels and user data</li>
+            <li><strong>Format:</strong> JSON format for easy inspection and restoration</li>
+            <li><strong>Safety:</strong> Backups are stored locally and can be downloaded anytime</li>
+        </ul>
+        
+        <h3><span class="emoji">🔄</span>Restore Instructions</h3>
+        <p>To restore from a backup, use the management command:</p>
+        <code style="background: #f1f1f1; padding: 10px; display: block; border-radius: 4px;">
+            python manage.py backup_grid --restore backups/wplacid_backup_YYYYMMDD_HHMMSS.json
+        </code>
+    </div>
+
+    <script>
+        document.getElementById('createBackup').addEventListener('click', async function() {
+            const btn = this;
+            const loading = document.getElementById('loading');
+            const status = document.getElementById('status');
+            
+            // Show loading
+            btn.disabled = true;
+            loading.style.display = 'block';
+            status.style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('action', 'create_backup');
+                formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                
+                const response = await fetch('/backup/', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    status.className = 'status success';
+                    status.innerHTML = '✅ Backup created successfully: ' + result.filename;
+                    status.style.display = 'block';
+                    
+                    // Reload page after 2 seconds to show new backup
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    status.className = 'status error';
+                    status.innerHTML = '❌ Backup failed: ' + (result.error || 'Unknown error');
+                    status.style.display = 'block';
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.innerHTML = '❌ Network error: ' + error.message;
+                status.style.display = 'block';
+            }
+            
+            // Hide loading
+            btn.disabled = false;
+            loading.style.display = 'none';
+        });
+    </script>
+</body>
+</html>

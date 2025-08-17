@@ -27,5 +27,8 @@ urlpatterns = [
     path('profile/', views.profile),
     path('admin/users/', views.admin_users),
     path('admin/delete_user/', views.delete_user),
+    path('backup/', views.backup_grid_view),
+    path('backup/download/', views.download_backup),
+    path('backup/status/', views.backup_status),
     path('logout/', views.logout),
 ]

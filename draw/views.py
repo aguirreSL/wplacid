@@ -3,6 +3,7 @@ import hashlib
 import redis.asyncio as aioredis
 import asyncio
 import threading
+from datetime import datetime
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.views.decorators.csrf import csrf_exempt
@@ -223,9 +224,219 @@ def index(request):
     if pixels is None:
         pixels = 1000
     return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
+
+@csrf_exempt
+def download_backup(request):
+    """Create and download a backup file - Railway compatible"""
+    # Check if user is admin/staff
+    if not request.user.is_authenticated or not request.user.is_staff:
+        return JsonResponse({"error": "Unauthorized"}, status=403)
+    
+    async def create_backup():
+        try:
+            r = await get_redis()
+            
+            # Get all pixel keys
+            pixel_keys = await r.keys("pixel:*")
+            user_keys = await r.keys("user:*")
+            
+            backup_data = {
+                "metadata": {
+                    "timestamp": datetime.now().isoformat(),
+                    "version": "1.0",
+                    "total_pixels": len(pixel_keys),
+                    "total_users": len(user_keys)
+                },
+                "pixels": {},
+                "users": {}
+            }
+            
+            # Backup pixels
+            for key in pixel_keys:
+                pixel_data = await r.hgetall(key)
+                if pixel_data:
+                    backup_data["pixels"][key] = pixel_data
+            
+            # Backup users
+            for key in user_keys:
+                user_data = await r.hgetall(key)
+                if user_data:
+                    backup_data["users"][key] = user_data
+            
+            await r.close()
+            return backup_data
+            
+        except Exception as e:
+            print(f"Backup error: {e}")
+            return None
+    
+    backup_data = run_async_safe(create_backup())
+    
+    if backup_data is None:
+        return JsonResponse({"error": "Backup failed"}, status=500)
+    
+    # Return as downloadable JSON
+    from django.http import HttpResponse
+    import json
+    from datetime import datetime
+    
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"wplacid_backup_{timestamp}.json"
+    
+    response = HttpResponse(
+        json.dumps(backup_data, indent=2, ensure_ascii=False),
+        content_type='application/json'
+    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+@csrf_exempt
+def backup_status(request):
+    """Get backup status and grid statistics"""
+    if not request.user.is_authenticated or not request.user.is_staff:
+        return JsonResponse({"error": "Unauthorized"}, status=403)
+    
+    async def get_stats():
+        try:
+            r = await get_redis()
+            pixel_keys = await r.keys("pixel:*")
+            user_keys = await r.keys("user:*")
+            await r.close()
+            
+            return {
+                "total_pixels": len(pixel_keys),
+                "total_users": len(user_keys),
+                "last_check": datetime.now().isoformat()
+            }
+        except Exception as e:
+            return {"error": str(e)}
+    
+    stats = run_async_safe(get_stats())
+    return JsonResponse(stats)
+
+def backup_grid_view(request):
+    """Backup management page - staff only"""
+    if not request.user.is_authenticated or not request.user.is_staff:
+        from django.shortcuts import redirect
+        return redirect("/admin/")
+    
+    return render(request, "draw/backup.html")
+
 @csrf_exempt
 def logout(request):
     from django.shortcuts import redirect
     request.session.flush()
     return redirect("/login/")
+
+# Backup management views
+@csrf_exempt
+def backup_grid_view(request):
+    """Admin view for grid backup management"""
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Admin access required"}, status=403)
+    
+    if request.method == "POST":
+        action = request.POST.get("action")
+        
+        if action == "create_backup":
+            # Create new backup
+            import asyncio
+            from datetime import datetime
+            import json
+            
+            async def create_backup():
+                try:
+                    redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
+                    r = aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+                    
+                    # Get all data
+                    pixel_keys = await r.keys("pixel:*")
+                    user_keys = await r.keys("user:*")
+                    
+                    backup_data = {
+                        "metadata": {
+                            "timestamp": datetime.now().isoformat(),
+                            "version": "1.0",
+                            "total_pixels": len(pixel_keys),
+                            "total_users": len(user_keys)
+                        },
+                        "pixels": {},
+                        "users": {}
+                    }
+                    
+                    # Backup pixels
+                    for key in pixel_keys:
+                        pixel_data = await r.hgetall(key)
+                        if pixel_data:
+                            backup_data["pixels"][key] = pixel_data
+                    
+                    # Backup users
+                    for key in user_keys:
+                        user_data = await r.hgetall(key)
+                        if user_data:
+                            backup_data["users"][key] = user_data
+                    
+                    # Save backup
+                    backup_dir = "backups"
+                    if not os.path.exists(backup_dir):
+                        os.makedirs(backup_dir)
+                    
+                    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    filename = f"{backup_dir}/wplacid_backup_{timestamp}.json"
+                    
+                    with open(filename, 'w', encoding='utf-8') as f:
+                        json.dump(backup_data, f, indent=2, ensure_ascii=False)
+                    
+                    await r.close()
+                    return filename
+                    
+                except Exception as e:
+                    return str(e)
+            
+            result = run_async_safe(create_backup())
+            if result and not result.startswith("Error"):
+                return JsonResponse({"success": True, "filename": result})
+            else:
+                return JsonResponse({"error": result or "Backup failed"})
+    
+    # GET request - show backup management page
+    import glob
+    from datetime import datetime
+    
+    backups = []
+    backup_dir = "backups"
+    if os.path.exists(backup_dir):
+        for filepath in glob.glob(f"{backup_dir}/wplacid_backup_*.json"):
+            filename = os.path.basename(filepath)
+            size = os.path.getsize(filepath) / 1024  # KB
+            mtime = datetime.fromtimestamp(os.path.getmtime(filepath))
+            backups.append({
+                "filename": filename,
+                "size_kb": size,
+                "created": mtime.strftime("%Y-%m-%d %H:%M:%S")
+            })
+    
+    backups.sort(key=lambda x: x["created"], reverse=True)
+    
+    return render(request, 'draw/backup_management.html', {
+        "backups": backups
+    })
+
+@csrf_exempt
+def download_backup(request, filename):
+    """Download backup file"""
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Admin access required"}, status=403)
+    
+    from django.http import FileResponse, Http404
+    
+    filepath = os.path.join("backups", filename)
+    if not os.path.exists(filepath) or not filename.startswith("wplacid_backup_"):
+        raise Http404("Backup not found")
+    
+    return FileResponse(
+        open(filepath, 'rb'),
+        as_attachment=True,
+        filename=filename
+    )
 
