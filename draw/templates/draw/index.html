@@ -228,7 +228,8 @@
 
             // Solicita pixels da região visível usando coordenadas inteiras
             if (window.ws && window.ws.readyState === 1) {
-                console.log(`[DEBUG] Loading region: (${northWestGrid.x}, ${northWestGrid.y}) to (${southEastGrid.x}, ${southEastGrid.y})`);
+                console.log(`[DEBUG] 📡 REQUESTING region: (${northWestGrid.x}, ${northWestGrid.y}) to (${southEastGrid.x}, ${southEastGrid.y})`);
+                console.log(`[DEBUG] 📊 Region size: ${Math.abs(southEastGrid.x - northWestGrid.x)} x ${Math.abs(southEastGrid.y - northWestGrid.y)} pixels`);
                 window.ws.send(JSON.stringify({
                     action: 'load_region',
                     bounds: {
@@ -560,6 +561,13 @@
             
             // Handler para pixels carregados por região
             if (data.action === 'region_pixels' && data.pixels) {
+                console.log(`[DEBUG] 🎯 REGION PIXELS RECEIVED! Count: ${data.pixels.length}`);
+                if (data.pixels.length === 0) {
+                    console.log(`[DEBUG] ❌ Empty pixel array - no pixels found in region!`);
+                } else {
+                    console.log(`[DEBUG] ✅ Found pixels:`, data.pixels.slice(0, 5)); // Show first 5
+                }
+                
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 12; // Much more relaxed visibility
                 const size = 20;

@@ -1,10 +1,12 @@
 #!/bin/bash
 
 # One-time image grid drawing logic (BEFORE starting server)
-if [ ! -f .drawing_done8 ]; then
-  echo "🎯 Comprehensive pixel debugging..."
+if [ ! -f .drawing_done9 ]; then
+  echo "🧪 Testing backend search logic..."
+  python test_backend_search.py
+  echo "🎯 Running comprehensive debug..."
   python comprehensive_debug.py
-  touch .drawing_done8
+  touch .drawing_done9
 fi
 
 # Inicia a recarga de pixels em background
