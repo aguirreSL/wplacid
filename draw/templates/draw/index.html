@@ -128,12 +128,12 @@
           attributionControl: false,
           maxZoom: 19,
           minZoom: 2,
-          zoomSnap: 0.25,
-          zoomDelta: 0.25,
+          zoomSnap: 0.1,
+          zoomDelta: 0.5,
           zoomAnimation: true,
           fadeAnimation: true,
           markerZoomAnimation: true,
-          wheelPxPerZoomLevel: 50  // Easier zooming - less wheel effort
+          wheelPxPerZoomLevel: 20  // Much easier zooming - less trackpad movement needed
         }).setView([-20.348404, 57.552152], 12);
 
         // Tiles mais leves e smooth
@@ -206,8 +206,8 @@
             const currentZoom = map.getZoom();
             const maxZoom = map.getMaxZoom();
             
-            // Relaxed zoom restriction - pixels visible a bit earlier
-            if (currentZoom < maxZoom - 8) {
+            // Much more relaxed zoom restriction - pixels visible much earlier
+            if (currentZoom < maxZoom - 12) {
                 // Remove todos os pixels quando zoom distante para melhor performance
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
@@ -547,7 +547,7 @@
             // Handler para pixels carregados por região
             if (data.action === 'region_pixels' && data.pixels) {
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 8; // Relaxed visibility
+                const minVisibleZoom = maxZoom - 12; // Much more relaxed visibility
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
@@ -576,7 +576,7 @@
                 if (!data.color) return; // Só processa se tiver cor
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 8; // Relaxed visibility
+                const minVisibleZoom = maxZoom - 12; // Much more relaxed visibility
                 const size = 20;
                 
                 // Converte coordenadas (suporta tanto formato antigo lat/lng quanto novo x/y)

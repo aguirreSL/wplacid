@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # One-time image grid drawing logic (BEFORE starting server)
-if [ ! -f .drawing_done4 ]; then
-  echo "🎨 Drawing BIG YELLOW test square..."
-  python draw_big_test.py
-  touch .drawing_done4
+if [ ! -f .drawing_done5 ]; then
+  echo "🟢 Drawing HUGE GREEN test square..."
+  python draw_huge_test.py
+  touch .drawing_done5
 fi
 
 # Inicia a recarga de pixels em background
