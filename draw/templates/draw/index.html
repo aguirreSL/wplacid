@@ -37,13 +37,12 @@
     {% endif %}
     <div id="map"></div>
     <!-- Botão Paint na lateral esquerda (vertical com letras corretas, (c) rotacionado e centralizado) -->
-    <button id="paint-btn" style="position:fixed;left:92px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:14px 10px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.1em;cursor:default;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;" title="Atalho: P">
-        <span style="writing-mode:vertical-lr;text-orientation:upright;letter-spacing:2px;display:flex;flex-direction:column;align-items:center;">
-            <span style="font-size:1em;display:flex;align-items:center;gap:2px;">
-            <span>🎨Cor</span>
-            <span style="writing-mode:horizontal-tb;text-orientation:mixed;font-size:0.8em;letter-spacing:0;">(c)</span>
-            </span>
-        </span>
+        <button id="paint-btn" style="position:fixed;left:92px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:14px 10px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.1em;cursor:default;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;" title="Atalho: P">
+        🎨<br>Cor<br><small>(c)</small>
+    </button>
+    
+    <button id="reload-pixels-btn" style="position:fixed;left:92px;top:70%;z-index:1002;background:#28a745;color:#fff;border:none;padding:10px;border-radius:20px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:0.9em;cursor:default;" title="Recarregar pixels da região atual">
+        🔄 Reload
     </button>
 
     <!-- Menu de cores na lateral esquerda, vertical -->
@@ -229,6 +228,7 @@
 
             // Solicita pixels da região visível usando coordenadas inteiras
             if (window.ws && window.ws.readyState === 1) {
+                console.log(`[DEBUG] Loading region: (${northWestGrid.x}, ${northWestGrid.y}) to (${southEastGrid.x}, ${southEastGrid.y})`);
                 window.ws.send(JSON.stringify({
                     action: 'load_region',
                     bounds: {
@@ -256,6 +256,8 @@
         ws.onopen = function() {
             document.getElementById('ws-status').textContent = 'WebSocket conectado';
             document.getElementById('ws-status').style.color = 'green';
+            // Limpa cache de regiões para forçar recarregamento
+            loadedRegions.clear();
             // Carrega pixels da visualização inicial
             setTimeout(loadPixelsForCurrentView, 500);
         };
@@ -264,6 +266,18 @@
         const paintBtn = document.getElementById('paint-btn');
         const colorMenu = document.getElementById('color-menu');
         const confirmBtn = document.getElementById('confirm-btn');
+        
+        // Reload pixels button
+        document.getElementById('reload-pixels-btn').onclick = function() {
+            console.log('[DEBUG] Force reloading pixels...');
+            // Clear all existing pixels
+            drawnSquares.forEach(obj => map.removeLayer(obj.layer));
+            drawnSquares = [];
+            // Clear region cache
+            loadedRegions.clear();
+            // Force reload current view
+            loadPixelsForCurrentView();
+        };
         paintBtn.onclick = function() {
           if (colorMenu.style.display === 'block') {
             colorMenu.style.display = 'none';
