@@ -37,7 +37,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
         redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
         return aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
     async def connect(self):
-        print(f"[DrawConsumer] connect called: channel_name={self.channel_name}")
+    # print(f"[DrawConsumer] connect called: channel_name={self.channel_name}")
         self.room_name = "canvas"
         self.room_group_name = "draw_" + self.room_name
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
@@ -45,12 +45,12 @@ class DrawConsumer(AsyncWebsocketConsumer):
         # Não carrega todos os pixels automaticamente - será carregado por região/zoom
 
     async def disconnect(self, close_code):
-        print(f"[DrawConsumer] disconnect called: channel_name={self.channel_name}, close_code={close_code}")
+    # print(f"[DrawConsumer] disconnect called: channel_name={self.channel_name}, close_code={close_code}")
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
     async def receive(self, text_data):
-        print("[DrawConsumer] receive called! Mensagem recebida pelo WebSocket.")
-        print(f"[DrawConsumer] receive called: {text_data}")
+    # print("[DrawConsumer] receive called! Mensagem recebida pelo WebSocket.")
+    # print(f"[DrawConsumer] receive called: {text_data}")
         data = json.loads(text_data)
         nickname = self.scope["session"].get("nickname") if "session" in self.scope else None
         redis = await self.get_redis()
@@ -61,7 +61,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
                 return
             user_key = f"user:{nickname}"
             pixels = await redis.hget(user_key, "pixels")
-            print(f"[DrawConsumer] get_pixels: nickname={nickname}, pixels={pixels}")
+            # print(f"[DrawConsumer] get_pixels: nickname={nickname}, pixels={pixels}")
             await self.send(text_data=json.dumps({"pixels": int(pixels) if pixels else 1000}))
             return
         # Carrega pixels de uma região específica
@@ -96,7 +96,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
             
             # Busca pixels na região usando coordenadas inteiras
             grid = await redis.hgetall("pixel_grid")
-            print(f"[DrawConsumer] load_region: bounds={bounds}, grid_keys={list(grid.keys())}")
+            # print(f"[DrawConsumer] load_region: bounds={bounds}, grid_keys={list(grid.keys())}")
             region_pixels = []
             
             for key, color in grid.items():
@@ -154,7 +154,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
             
             color = await redis.hget("pixel_grid", key)
             author = await redis.hget(f"pixel_author", key)
-            print(f"[DrawConsumer] get_pixel_info: key={key}, color={color}, author={author}")
+            # print(f"[DrawConsumer] get_pixel_info: key={key}, color={color}, author={author}")
             
             response_data = {
                 "x": grid_x,
@@ -240,7 +240,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
                 continue
             # Cor individual por pixel, se existir, senão usa global
             px_color = px.get("color", color if color else "#ff0000")
-            print(f"[DrawConsumer] painting pixel: key={key}, color={px_color}, nickname={nickname}")
+            # print(f"[DrawConsumer] painting pixel: key={key}, color={px_color}, nickname={nickname}")
             if px_color == "transparent":
                 await redis.hdel("pixel_grid", key)
                 await redis.hdel("pixel_author", key)
@@ -264,7 +264,7 @@ class DrawConsumer(AsyncWebsocketConsumer):
         await redis.hincrby(user_key, "pixels", -len(painted_cells))
 
     async def draw_event(self, event):
-        print(f"[DrawConsumer] draw_event called: {event}")
+    # print(f"[DrawConsumer] draw_event called: {event}")
         # Envia tanto coordenadas inteiras quanto lat/lng para compatibilidade
         await self.send(text_data=json.dumps({
             'x': event.get('x'),
