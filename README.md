@@ -70,6 +70,25 @@ O sistema WebSocket suporta as seguintes ações:
 
 # Bugs Corrigidos
 
+## 17/08/2025
+
+### Novas Funcionalidades
+- **Sistema de Backup Completo**: Implementado sistema abrangente de backup para preservar o grid pintado. Inclui múltiplas opções: interface web em `/backup/`, script standalone `backup_grid.py`, comando Django `python manage.py backup_grid`, e script automatizado `daily_backup.sh`.
+
+- **Interface Web de Backup**: Página administrativa em `/backup/` permite download instantâneo de backups em formato JSON, com estatísticas em tempo real do grid (pixels pintados e usuários registrados). Sistema otimizado para Railway com armazenamento efêmero.
+
+- **Compatibilidade Railway**: Backup system designed para funcionar perfeitamente com as limitações do Railway - sem dependência de armazenamento persistente, output para logs ou download imediato, autenticação staff, e integração com sistema de deploy automatizado.
+
+### Melhorias de Performance e Navegação
+- **Zoom Mais Suave**: Reduzido esforço de scroll (`wheelPxPerZoomLevel` 80→50), steps mais finos (0.5→0.25), e restrições de zoom relaxadas para melhor usabilidade sem perder performance.
+
+- **Alinhamento de Pixels Corrigido**: Implementado rounding consistente (`Math.floor(x + 0.5)`) e bounds perfeitos usando `PIXEL_SIZE_DEGREES` para garantir alinhamento preciso do grid após reload da página.
+
+- **Tiles CartoDB Light**: Substituído OpenStreetMap por tiles mais leves e rápidos, com animações otimizadas e carregamento dinâmico melhorado para navegação mais fluida.
+
+### Correções de Validação
+- **Usernames com Espaços**: Implementado `CustomUnicodeUsernameValidator` que permite espaços em usernames, resolvendo problema de edição de usuários como "Produtor de Festinha" no painel administrativo.
+
 ## 16/08/2025
 
 ### Correções Críticas de Funcionalidade
