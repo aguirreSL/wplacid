@@ -72,9 +72,9 @@ def image_to_grid_chunked():
                     # Convert to hex color
                     hex_color = f"#{r_val:02x}{g_val:02x}{b_val:02x}"
                     
-                    # Calculate grid coordinates
+                    # Calculate grid coordinates (FLIP Y to correct orientation)
                     grid_x = start_x + x
-                    grid_y = start_y + y
+                    grid_y = start_y - y  # SUBTRACT y to flip the image vertically
                     
                     chunk_pixels.append({
                         "x": grid_x,
@@ -106,8 +106,8 @@ def image_to_grid_chunked():
     print(f"✅ Successfully drew {drawn_count:,} pixels in chunks!")
     print(f"🗺️  Image should be visible at coordinates:")
     print(f"   Top-left: ({start_x}, {start_y})")
-    print(f"   Bottom-right: ({start_x + img.size[0] - 1}, {start_y + img.size[1] - 1})")
-    print(f"   Size: {img.size[0]}x{img.size[1]} grid pixels")
+    print(f"   Bottom-right: ({start_x + img.size[0] - 1}, {start_y - img.size[1] + 1})")
+    print(f"   Size: {img.size[0]}x{img.size[1]} grid pixels (CORRECTED ORIENTATION)")
     
     # Save summary
     output_file = "image_pixels_chunked.json"
