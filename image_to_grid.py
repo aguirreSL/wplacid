@@ -1,116 +1,140 @@
-# Script to convert an image to a pixel grid with resolution reduction
-from PIL import Image
-import json
-import sys
-
-def average_color(block):
-    r, g, b = 0, 0, 0
-    count = 0
-    for pixel in block:
-        pr, pg, pb = pixel[:3]
-        r += pr
-        g += pg
-        b += pb
-        count += 1
-    return (r // count, g // count, b // count)
-
-def image_to_grid(image_path, block_size=10, output_path=None):
-    img = Image.open(image_path).convert('RGB')
-    width, height = img.size
-    pixels = img.load()
-    grid = []
-    for y in range(0, height, block_size):
-        row = []
-        for x in range(0, width, block_size):
-            block = []
-            for by in range(block_size):
-                for bx in range(block_size):
-                    px = x + bx
-                    py = y + by
-                    if px < width and py < height:
-                        block.append(pixels[px, py])
-            avg = average_color(block)
-            row.append(avg)
-        grid.append(row)
-    if output_path:
-        with open(output_path, 'w') as f:
-            json.dump(grid, f)
-    else:
-        print(json.dumps(grid))
-
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python image_to_grid.py <image_path> [block_size] [output_path]")
-        sys.exit(1)
-    image_path = sys.argv[1]
-    block_size = int(sys.argv[2]) if len(sys.argv) > 2 else 10
-    output_path = sys.argv[3] if len(sys.argv) > 3 else None
-    image_to_grid(image_path, block_size, output_path)
 #!/usr/bin/env python3
-"""
-Script para converter uma imagem em grid de pixels para o WPlacid
 
-- Lê uma imagem (PNG/JPG) de draw/static/draw/
-- Reduz a resolução (ex: cada bloco NxN vira 1 pixel)
-- Gera matriz ou lista de coordenadas + cor
-
-Uso:
-    python image_to_grid.py --image draw/static/draw/sua_imagem.png --block 8 --output grid.json
-"""
 import os
-import sys
-import argparse
-import json
+import redis
 from PIL import Image
+import json
 
-DEFAULT_IMAGE_DIR = "draw/static/draw/"
-
-# Paleta de cores do WPlacid (exemplo)
-PALETTE = [
-    (255, 105, 180), # pink xet
-    (0, 255, 255),   # cyan
-    (255, 255, 255), # branco
-    (0, 0, 0),       # preto
-    (255, 0, 0),     # vermelho
-    (0, 255, 0),     # verde
-    (0, 0, 255),     # azul
-    # ... adicione mais se quiser
-]
-
-# Função para encontrar cor mais próxima na paleta
-def closest_color(rgb):
-    return min(PALETTE, key=lambda c: sum((a-b)**2 for a, b in zip(c, rgb)))
-
-def image_to_grid(image_path, block_size=8, output_path=None):
-    img = Image.open(image_path).convert('RGB')
-    w, h = img.size
-    grid = []
-    for y in range(0, h, block_size):
-        for x in range(0, w, block_size):
-            block = img.crop((x, y, x+block_size, y+block_size))
-            pixels = list(block.getdata())
-            avg = tuple(sum(c)//len(c) for c in zip(*pixels))
-            color = closest_color(avg)
-            grid.append({
-                "x": x//block_size,
-                "y": y//block_size,
-                "color": '#%02x%02x%02x' % color
-            })
-    if output_path:
-        with open(output_path, 'w') as f:
-            json.dump(grid, f, indent=2)
-    return grid
-
-def main():
-    parser = argparse.ArgumentParser(description='Converter imagem para grid de pixels WPlacid')
-    parser.add_argument('--image', required=True, help='Caminho da imagem (PNG/JPG)')
-    parser.add_argument('--block', type=int, default=8, help='Tamanho do bloco (resolução)')
-    parser.add_argument('--output', help='Arquivo de saída (JSON)')
-    args = parser.parse_args()
+def image_to_grid():
+    """Convert image_to_draw.jpg to grid pixels and draw on map"""
     
-    grid = image_to_grid(args.image, args.block, args.output)
-    print(f'Grid gerado com {len(grid)} pixels. Exemplo:')
-    print(grid[:10])
+    # Load image
+    image_path = "draw/static/draw/image_to_draw.jpg"
+    if not os.path.exists(image_path):
+        print(f"❌ Image not found: {image_path}")
+        return
+    
+    print(f"🖼️  Loading image: {image_path}")
+    img = Image.open(image_path)
+    print(f"📏 Original image size: {img.size[0]}x{img.size[1]} pixels")
+    
+    # Resize image to reasonable grid size (max 100x100 pixels to avoid overload)
+    max_size = 100
+    if img.size[0] > max_size or img.size[1] > max_size:
+        ratio = min(max_size / img.size[0], max_size / img.size[1])
+        new_size = (int(img.size[0] * ratio), int(img.size[1] * ratio))
+        img = img.resize(new_size, Image.Resampling.LANCZOS)
+        print(f"📐 Resized to: {new_size[0]}x{new_size[1]} pixels")
+    
+    # Convert to RGB if not already
+    if img.mode != 'RGB':
+        img = img.convert('RGB')
+    
+    # Define starting position (where we know pixels are visible)
+    # Using the area where our test was successful
+    start_x = 319500  # Center of our successful test area
+    start_y = -110850
+    
+    print(f"📍 Starting position: ({start_x}, {start_y})")
+    print(f"🎨 Will cover area: ({start_x}, {start_y}) to ({start_x + img.size[0]}, {start_y + img.size[1]})")
+    
+    # Connect to Redis
+    redis_url = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+    r = redis.Redis.from_url(redis_url)
+    
+    print(f"🔗 Connected to Redis")
+    
+    # Convert image to pixel grid
+    pixels_to_draw = []
+    total_pixels = img.size[0] * img.size[1]
+    drawn_count = 0
+    
+    print(f"🎨 Converting {total_pixels} image pixels to grid...")
+    
+    for y in range(img.size[1]):
+        for x in range(img.size[0]):
+            # Get pixel color
+            r_val, g_val, b_val = img.getpixel((x, y))
+            
+            # Skip very light/white pixels (background)
+            if r_val > 240 and g_val > 240 and b_val > 240:
+                continue
+            
+            # Convert to hex color
+            hex_color = f"#{r_val:02x}{g_val:02x}{b_val:02x}"
+            
+            # Calculate grid coordinates
+            grid_x = start_x + x
+            grid_y = start_y + y
+            
+            # Store pixel data
+            pixels_to_draw.append({
+                "x": grid_x,
+                "y": grid_y, 
+                "color": hex_color
+            })
+            
+            drawn_count += 1
+    
+    print(f"📊 Image analysis complete:")
+    print(f"   Total image pixels: {total_pixels}")
+    print(f"   Non-white pixels to draw: {drawn_count}")
+    print(f"   Skipped white pixels: {total_pixels - drawn_count}")
+    
+    if drawn_count == 0:
+        print("❌ No pixels to draw (image might be all white)")
+        return
+    
+    # Draw pixels to Redis using both storage methods
+    print(f"🎨 Drawing {drawn_count} pixels to Redis...")
+    
+    for i, pixel in enumerate(pixels_to_draw):
+        x, y, color = pixel["x"], pixel["y"], pixel["color"]
+        
+        # Method 1: pixel_grid hash (primary)
+        grid_key = f"{x},{y}"
+        r.hset("pixel_grid", grid_key, color)
+        r.hset("pixel_author", grid_key, "image_converter")
+        
+        # Method 2: individual keys (backup compatibility)
+        pixel_key = f"pixel:{x}:{y}"
+        r.hset(pixel_key, mapping={"color": color, "author": "image_converter"})
+        
+        # Progress update every 100 pixels
+        if (i + 1) % 100 == 0:
+            print(f"   Progress: {i + 1}/{drawn_count} pixels ({((i + 1)/drawn_count)*100:.1f}%)")
+    
+    print(f"✅ Successfully drew {drawn_count} pixels!")
+    print(f"🗺️  Image should be visible at coordinates:")
+    print(f"   Top-left: ({start_x}, {start_y})")
+    print(f"   Bottom-right: ({start_x + img.size[0] - 1}, {start_y + img.size[1] - 1})")
+    print(f"   Size: {img.size[0]}x{img.size[1]} grid pixels")
+    
+    # Save pixel data to JSON for reference
+    output_file = "image_pixels.json"
+    with open(output_file, 'w') as f:
+        json.dump({
+            "image_path": image_path,
+            "image_size": img.size,
+            "start_position": [start_x, start_y],
+            "pixel_count": drawn_count,
+            "pixels": pixels_to_draw
+        }, f, indent=2)
+    
+    print(f"💾 Pixel data saved to: {output_file}")
+    
+    return drawn_count
 
 if __name__ == "__main__":
-    main()
+    try:
+        count = image_to_grid()
+        if count and count > 0:
+            print(f"\n🎉 SUCCESS! Converted image to {count} grid pixels!")
+            print(f"🔍 Check the map in the area around (319500, -110850)")
+            print(f"📱 Use zoom level 17+ to see individual pixels clearly")
+        else:
+            print(f"\n❌ Failed to convert image or no pixels to draw")
+    except Exception as e:
+        print(f"\n💥 Error: {e}")
+        import traceback
+        traceback.print_exc()

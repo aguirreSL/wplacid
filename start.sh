@@ -1,12 +1,10 @@
 #!/bin/bash
 
-# One-time image grid drawing logic (BEFORE starting server)
-if [ ! -f .drawing_done9 ]; then
-  echo "🧪 Testing backend search logic..."
-  python test_backend_search.py
-  echo "🎯 Running comprehensive debug..."
-  python comprehensive_debug.py
-  touch .drawing_done9
+# One-time image conversion (BEFORE starting server)
+if [ ! -f .image_converted ]; then
+  echo "🖼️  Converting image_to_draw.jpg to grid pixels..."
+  python image_to_grid.py
+  touch .image_converted
 fi
 
 # Inicia a recarga de pixels em background
