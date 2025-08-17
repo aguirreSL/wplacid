@@ -7,12 +7,12 @@ if [ ! -f .image_converted ]; then
   touch .image_converted
 fi
 
-# One-time FULL RESOLUTION image conversion (BEFORE starting server)
-if [ ! -f .image_full_res_converted ]; then
-  echo "🔥 Converting image_to_draw.jpg to FULL RESOLUTION (3024x1964 pixels)..."
-  echo "⚠️  This will take several minutes and create ~6 million pixels!"
-  python image_to_grid_high_res.py
-  touch .image_full_res_converted
+# One-time CHUNKED image conversion (BEFORE starting server)
+if [ ! -f .image_chunked_converted ]; then
+  echo "🎨 Converting image_to_draw.jpg using CHUNKED processing (Railway-safe)..."
+  echo "📦 Processing in 100x100 pixel chunks to avoid memory issues"
+  python image_to_grid_chunked.py
+  touch .image_chunked_converted
 fi
 
 # Inicia a recarga de pixels em background
