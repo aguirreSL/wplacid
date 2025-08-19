@@ -2,8 +2,8 @@
 
 
 # Always clear drawn images before any conversion
-echo "🧹 Clearing all drawn images from grid..."
-python clear_drawn_images.py
+# echo "🧹 Clearing all drawn images from grid..."
+# python clear_drawn_images.py
 
 # #One-time image conversion (BEFORE starting server)
 # #if [ ! -f .image_converted ]; then
