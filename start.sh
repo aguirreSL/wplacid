@@ -29,7 +29,7 @@ python clear_drawn_images.py
 #   touch .image_orientation_fixed
 # fi
 
-python -c "import clear_drawn_images; clear_drawn_images.clear_image_area(319620, -110850, 800, 519)"
+# python -c "import clear_drawn_images; clear_drawn_images.clear_image_area(319620, -110850, 800, 519)"
 
 # Inicia a recarga de pixels em background
 python manage.py pixel_recharge &
