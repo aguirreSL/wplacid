@@ -699,7 +699,7 @@
                 document.getElementById('loading-indicator').style.display = 'none';
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 2; // Much more restrictive - pixels only at high zoom
+                const minVisibleZoom = maxZoom - 6; // Much more restrictive - pixels only at high zoom
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
@@ -728,7 +728,7 @@
                 if (!data.color) return; // Só processa se tiver cor
 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 2; // Much more restrictive - pixels only at high zoom
+                const minVisibleZoom = maxZoom - 6; // Much more restrictive - pixels only at high zoom
                 const size = 20;
 
                 // Snap old pixels to grid for perfect alignment
