@@ -269,29 +269,30 @@
         const confirmBtn = document.getElementById('confirm-btn');
         
         paintBtn.onclick = function() {
-          if (colorMenu.style.display === 'block') {
-            colorMenu.style.display = 'none';
-            confirmBtn.style.display = 'none';
-            colorMenuOpen = false;
-            previewSquares.forEach(sq => map.removeLayer(sq));
-            previewSquares = [];
-            // Restaura saldo se cancelar
-            if (initialPixelCount !== null) {
-              document.getElementById('pixel-count').textContent = initialPixelCount;
-              initialPixelCount = null;
-            }
-            selectedCells = [];
-          } else {
-            colorMenu.style.display = 'block';
-            confirmBtn.style.display = 'block';
-            colorMenuOpen = true;
-            // Salva saldo inicial ao abrir menu
-            if (initialPixelCount === null) {
-              initialPixelCount = parseInt(document.getElementById('pixel-count').textContent);
-            }
-            // Seleciona automaticamente a cor (pink xet na primeira vez, última usada depois)
-            selectColorButton(selectedColor);
-          }
+                    if (colorMenu.style.display === 'block') {
+                        colorMenu.style.display = 'none';
+                        confirmBtn.style.display = 'none';
+                        colorMenuOpen = false;
+                        previewSquares.forEach(sq => map.removeLayer(sq));
+                        previewSquares = [];
+                        // Restaura saldo se cancelar
+                        if (initialPixelCount !== null) {
+                            document.getElementById('pixel-count').textContent = initialPixelCount;
+                            initialPixelCount = null;
+                        }
+                        selectedCells = [];
+                    } else {
+                        colorMenu.style.display = 'block';
+                        confirmBtn.style.display = 'block';
+                        colorMenuOpen = true;
+                        // Salva saldo inicial ao abrir menu
+                        if (initialPixelCount === null) {
+                            initialPixelCount = parseInt(document.getElementById('pixel-count').textContent);
+                        }
+                        // Seleciona automaticamente a cor (pink xet na primeira vez, última usada depois)
+                        selectColorButton(selectedColor);
+                        // Não mostra mensagem se nenhum pixel estiver selecionado
+                    }
         };
         document.getElementById('close-menu').onclick = function() {
             // Fecha o menu de cores
