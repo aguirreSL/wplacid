@@ -221,13 +221,13 @@
           attributionControl: true,
           maxZoom: 19,
           minZoom: 1,
-          zoomSnap: 0.25,  // Smoother zoom steps
+          zoomSnap: 0.5,  // Smoother zoom steps
           zoomDelta: 1,    // Smaller zoom increments
           zoomAnimation: true,
           fadeAnimation: true,
           markerZoomAnimation: true,
-          wheelPxPerZoomLevel: 60  // Much easier zooming - 10 trackpad movements equivalent
-    }).setView([0, 0], 4);  // Reasonable initial zoom level
+          wheelPxPerZoomLevel: 10  // Much easier zooming - 10 trackpad movements equivalent
+    }).setView([0, 0], 6);  // Reasonable initial zoom level
 
         // Add custom zoom controls positioned on the right
         L.control.zoom({
