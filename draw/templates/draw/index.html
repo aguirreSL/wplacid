@@ -267,17 +267,6 @@
         const colorMenu = document.getElementById('color-menu');
         const confirmBtn = document.getElementById('confirm-btn');
         
-        // Reload pixels button
-        document.getElementById('reload-pixels-btn').onclick = function() {
-            console.log('[DEBUG] Force reloading pixels...');
-            // Clear all existing pixels
-            drawnSquares.forEach(obj => map.removeLayer(obj.layer));
-            drawnSquares = [];
-            // Clear region cache
-            loadedRegions.clear();
-            // Force reload current view
-            loadPixelsForCurrentView();
-        };
         paintBtn.onclick = function() {
           if (colorMenu.style.display === 'block') {
             colorMenu.style.display = 'none';
