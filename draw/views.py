@@ -113,7 +113,12 @@ def delete_user(request):
     return redirect("/admin/users/")
 def get_redis():
     redis_url = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
-    return aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+    print(f"[REDIS] Connecting to: {redis_url}")
+    try:
+        return aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+    except Exception as e:
+        print(f"[REDIS ERROR] Failed to connect: {e}")
+        raise
 @csrf_exempt
 def register(request):
     if request.method == "POST":
@@ -213,16 +218,23 @@ def index(request):
     if not nickname:
         from django.shortcuts import redirect
         return redirect("/login/")
+    
     # Busca pixels do usuário
     async def get_pixels():
-        r = await get_redis()
-        user_key = f"user:{nickname}"
-        pixels = await r.hget(user_key, "pixels")
-        return int(pixels) if pixels else 1000
+        try:
+            r = await get_redis()
+            user_key = f"user:{nickname}"
+            pixels = await r.hget(user_key, "pixels")
+            return int(pixels) if pixels else 1000
+        except Exception as e:
+            print(f"[INDEX ERROR] Failed to get pixels for {nickname}: {e}")
+            return 1000
     
     pixels = run_async_safe(get_pixels())
     if pixels is None:
         pixels = 1000
+    
+    print(f"[INDEX] Rendering for user {nickname} with {pixels} pixels")
     return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
 
 @csrf_exempt
