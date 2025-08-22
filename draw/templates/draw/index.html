@@ -24,7 +24,6 @@
     <div id="loading-indicator" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1400;background:rgba(255,255,255,0.95);padding:20px 30px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15);text-align:center;">
         <div style="display:inline-block;width:20px;height:20px;border:3px solid #f3f3f3;border-top:3px solid #2176ff;border-radius:50%;animation:spin 1s linear infinite;margin-right:10px;"></div>
         <span style="color:#2176ff;font-weight:500;">Carregando pixels...</span>
-        <button onclick="this.parentElement.style.display='none'" style="display:block;margin:10px auto 0;background:#ff4444;color:white;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:0.8em;">✕ Fechar</button>
     </div>
     <div id="erase-indicator" style="display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1300;background:#ffd700;color:#333;padding:8px 22px;border-radius:18px;box-shadow:0 2px 12px rgba(33,118,255,0.10);font-size:1.1em;font-weight:bold;letter-spacing:1px;">🧽 BORRACHA ATIVA</div>
     <style>
@@ -245,14 +244,10 @@
         ws.onclose = function() {
             document.getElementById('ws-status').textContent = 'Desconectado, recarregue a página.';
             document.getElementById('ws-status').style.color = 'red';
-            // Esconde indicador se WebSocket desconectar
-            document.getElementById('loading-indicator').style.display = 'none';
         };
         ws.onerror = function() {
             document.getElementById('ws-status').textContent = 'WebSocket erro';
             document.getElementById('ws-status').style.color = 'orange';
-            // Esconde indicador em caso de erro
-            document.getElementById('loading-indicator').style.display = 'none';
         };
 
         // GRID CONFIG
@@ -370,13 +365,7 @@
         let loadTimeout;
         function debouncedLoadPixels() {
             clearTimeout(loadTimeout);
-            loadTimeout = setTimeout(() => {
-                loadPixelsForCurrentView();
-                // Auto-esconde indicador após timeout se ainda estiver visível
-                setTimeout(() => {
-                    document.getElementById('loading-indicator').style.display = 'none';
-                }, 3000); // 3 segundos de timeout máximo
-            }, 200);
+            loadTimeout = setTimeout(loadPixelsForCurrentView, 200);
         }
 
         // Eventos do mapa para carregamento dinâmico com debounce
@@ -389,8 +378,6 @@
             document.getElementById('ws-status').style.color = 'green';
             // Limpa cache de regiões para forçar recarregamento
             loadedRegions.clear();
-            // Esconde indicador se estiver visível
-            document.getElementById('loading-indicator').style.display = 'none';
             // Carrega pixels da visualização inicial
             setTimeout(loadPixelsForCurrentView, 500);
         };
@@ -703,14 +690,9 @@
                 data = JSON.parse(e.data);
             } catch (err) {
                 console.error('Erro ao parsear mensagem WS:', e.data);
-                // Esconde indicador mesmo em caso de erro
-                document.getElementById('loading-indicator').style.display = 'none';
                 return;
             }
             console.log('[WS] Mensagem recebida:', data);
-            
-            // Esconde indicador de carregamento sempre que receber qualquer mensagem
-            document.getElementById('loading-indicator').style.display = 'none';
             
             // Handler para pixels carregados por região
             if (data.action === 'region_pixels' && data.pixels) {
@@ -721,7 +703,7 @@
                     console.log(`[DEBUG] ✅ Found pixels:`, data.pixels.slice(0, 5)); // Show first 5
                 }
                 
-                // Esconde indicador de carregamento SEMPRE
+                // Esconde indicador de carregamento
                 document.getElementById('loading-indicator').style.display = 'none';
                 
                 const maxZoom = map.getMaxZoom();
