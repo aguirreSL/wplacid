@@ -210,11 +210,11 @@ class DrawConsumer(AsyncWebsocketConsumer):
         # Calcula pixels a recarregar
         if pixels < max_pixels:
             elapsed = now - last_recharge
-            recharge_count = min(4, elapsed // 15)
+            recharge_count = min(4, elapsed // 30)
             if recharge_count > 0:
                 pixels = min(max_pixels, pixels + recharge_count)
                 await redis.hset(user_key, "pixels", pixels)
-                await redis.hset(user_key, "last_recharge", last_recharge + recharge_count * 15)
+                await redis.hset(user_key, "last_recharge", last_recharge + recharge_count * 30)
         # Só permite pintar se tiver pixels suficientes
         if pixels < len(pixels_to_paint):
             await self.send(text_data=json.dumps({"error": "Sem pixels suficientes! Aguarde recarga."}))
@@ -262,6 +262,14 @@ class DrawConsumer(AsyncWebsocketConsumer):
             )
         # Consome saldo apenas dos pixels realmente pintados
         await redis.hincrby(user_key, "pixels", -len(painted_cells))
+        
+        # Envia feedback de sucesso para o usuário que pintou
+        if painted_cells:
+            await self.send(text_data=json.dumps({
+                'success': True,
+                'painted_count': len(painted_cells),
+                'message': f'{len(painted_cells)} pixel(s) pintado(s) com sucesso!'
+            }))
 
     async def draw_event(self, event):
     # print(f"[DrawConsumer] draw_event called: {event}")

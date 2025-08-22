@@ -1,0 +1,94 @@
+# Changelog WPlacid.xet
+
+## 22/08/2025 - Otimização da Experiência do Usuário
+- **Sistema de Notificações**: Substituição de alertas intrusivos por notificações elegantes no canto superior direito.
+- **Timer Visual Melhorado**: Barra de progresso circular no timer de recarga, mostrando visualmente o tempo restante.
+- **Feedback de Carregamento**: Indicador de carregamento durante requisições de pixels, com animações suaves.
+- **Animações de Pixels**: Pixels pintados agora aparecem com animação suave para melhor feedback visual.
+- **Sistema de Ajuda**: Painel de atalhos de teclado acessível via botão "?" para melhorar a usabilidade.
+- **Interface Mobile**: Otimização completa para dispositivos móveis com botões e menus adaptados.
+- **Feedback de Sucesso**: Confirmação visual quando pixels são pintados com sucesso.
+- **Performance do Timer**: Sincronização corrigida para 30 segundos em todo o sistema (frontend + backend).
+- **Processamento em Lotes**: Comando de recarga otimizado para processar usuários em lotes, melhorando performance.
+- **Tooltips Informativos**: Melhor documentação dos atalhos de teclado diretamente na interface.
+
+## 17/08/2025
+- Sistema de backup completo: interface web (/backup/), script standalone, comando Django e script automatizado.
+- Interface web de backup: download instantâneo, estatísticas em tempo real, otimizado para Railway.
+- Compatibilidade Railway: backup sem dependência de armazenamento persistente, autenticação staff, integração com deploy automatizado.
+- Zoom mais suave: scroll facilitado, steps mais finos, restrições de zoom relaxadas.
+- Alinhamento de pixels corrigido: rounding consistente e bounds perfeitos.
+- Tiles CartoDB Light: substituição do OpenStreetMap por tiles mais leves e rápidos.
+- Usernames com espaços: agora permitido no painel admin.
+
+## 16/08/2025
+- Persistência de pixels resolvida: pixels não desaparecem após refresh.
+- Seleção com barra de espaço otimizada: seleção múltipla confiável.
+- Prevenção de duplicatas na seleção: não seleciona o mesmo pixel várias vezes.
+- Função JavaScript duplicada removida.
+- Concorrência WebSocket na seleção corrigida.
+- Seleção automática de cor pink XET na primeira vez, depois última cor usada.
+- Memória de última cor usada entre sessões.
+- Atalho C como toggle para menu Paint.
+- Event listeners duplicados removidos.
+- Info box só aparece ao consultar pixel explicitamente.
+- Prevenção de scroll indevido na barra de espaço.
+- Sintaxe JavaScript corrigida.
+- Carregamento de região otimizado.
+
+## 15/08/2025
+- Cursor padrão unificado em toda a aplicação.
+- Box de informação simplificado: só coordenadas inteiras.
+- Cursor do mapa corrigido.
+- Alerta de saldo insuficiente ao tentar pintar mais pixels do que disponível.
+- Preview removido antes de pintar.
+
+## 14/08/2025
+- Interface de autenticação renovada: layout horizontal, branding XET, responsivo.
+- Sincronização async/sync resolvida: threading seguro para Redis.
+- Templates limpos e funcionais.
+- Gestão de estados melhorada.
+- CSS puro para imagens.
+- Gestão de erros aprimorada.
+- Compatibilidade de navegadores garantida.
+- Sincronização admin-Redis: alterações no admin refletem no Redis instantaneamente.
+- Signal automático para sincronização.
+- Admin funcional.
+- Zoom suave no mapa.
+- Performance otimizada no carregamento de pixels.
+- Centralização inicial nas Ilhas Maurício.
+- CSS Flexbox avançado, gradientes modernos, threading seguro, box-sizing border-box.
+
+## 13/08/2025
+- Layout vertical compacto: botão Paint e menu de cores na lateral.
+- Coordenadas inteiras para pixels.
+- Atalho de teclado P para menu Paint.
+- WebSocket handler consolidado.
+- Carregamento dinâmico de pixels por região e zoom.
+- Timer global sincronizado.
+- Intervalo de recarga ajustado para 30s.
+- Deploy Railway configurado.
+- Seleção única com menu fechado.
+- Cursor dos botões ajustado.
+- Pixels pintados permanecem visíveis após salvar.
+- Forms de perfil exibidos sob demanda.
+- Validação de senha aprimorada.
+- Melhorias de usabilidade.
+
+## 12/08/2025
+- Sessão e exibição do apelido/pixels corrigidos.
+- Box de informações do pixel funcionando.
+- Painel admin: edição de pixels e máximo de pixels.
+- Seleção múltipla de pixels.
+- Preview colorido antes de confirmar.
+- Saldo de pixels dinâmico.
+- Pintura em lote.
+- Número de pixels atualizado em tempo real via WebSocket.
+- Painel admin permite editar saldo e limite.
+- Recarga de pixels aprimorada.
+- Apelido e pixels do usuário logado exibidos no mapa.
+- Melhorias de layout e usabilidade no menu de cores e status do WebSocket.
+- Botão "Confirmar pintura" funcionando corretamente.
+- Seleção múltipla por espaço e cliques funcionando.
+- Preview da seleção mostra a cor escolhida.
+- Box de informações do pixel ao clicar no mapa.

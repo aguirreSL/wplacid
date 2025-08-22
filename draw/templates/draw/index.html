@@ -16,17 +16,93 @@
     </style>
 </head>
 <body>
+    <div id="notification-container" style="position:fixed;top:20px;right:20px;z-index:1500;"></div>
     <div id="pixel-info-box" style="display:none;position:fixed;left:50%;top:32px;transform:translateX(-50%);z-index:1200;background:rgba(255,255,255,0.98);padding:18px 28px;border-radius:18px;box-shadow:0 2px 16px rgba(33,118,255,0.10);min-width:320px;max-width:90vw;font-size:1.1em;">
         <button id="close-pixel-info" style="position:absolute;top:8px;right:8px;background:none;border:none;color:#ff4444;font-size:1.2em;cursor:default;width:20px;height:20px;display:flex;align-items:center;justify-content:center;">×</button>
     </div>
     <div id="ws-status" style="position:fixed;right:16px;bottom:32px;z-index:1000;background:none;padding:0 6px;border-radius:6px;font-size:0.85em;color:green;pointer-events:none;box-shadow:none;">WebSocket status</div>
+    <div id="loading-indicator" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1400;background:rgba(255,255,255,0.95);padding:20px 30px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15);text-align:center;">
+        <div style="display:inline-block;width:20px;height:20px;border:3px solid #f3f3f3;border-top:3px solid #2176ff;border-radius:50%;animation:spin 1s linear infinite;margin-right:10px;"></div>
+        <span style="color:#2176ff;font-weight:500;">Carregando pixels...</span>
+    </div>
     <div id="erase-indicator" style="display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1300;background:#ffd700;color:#333;padding:8px 22px;border-radius:18px;box-shadow:0 2px 12px rgba(33,118,255,0.10);font-size:1.1em;font-weight:bold;letter-spacing:1px;">🧽 BORRACHA ATIVA</div>
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .pixel-paint-animation {
+            animation: pixelPaint 0.3s ease-out;
+        }
+        @keyframes pixelPaint {
+            0% { transform: scale(0.8); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .notification {
+            background: rgba(255,255,255,0.95);
+            border-left: 4px solid #2176ff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+            animation: slideIn 0.3s ease-out;
+            max-width: 300px;
+        }
+        .notification.success { border-left-color: #28a745; }
+        .notification.warning { border-left-color: #ffc107; }
+        .notification.error { border-left-color: #dc3545; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* Responsividade Mobile */
+        @media (max-width: 768px) {
+            #paint-btn {
+                left: 20px !important;
+                min-height: 80px !important;
+                padding: 10px 8px !important;
+                font-size: 0.9em !important;
+            }
+            #color-menu {
+                left: 10px !important;
+                max-height: 60vh !important;
+                padding: 12px 8px !important;
+            }
+            .color-btn {
+                width: 24px !important;
+                height: 24px !important;
+                font-size: 0.6em !important;
+            }
+            #help-btn {
+                bottom: 80px !important;
+                right: 20px !important;
+                left: auto !important;
+            }
+            #help-panel {
+                right: 20px !important;
+                left: auto !important;
+                bottom: 130px !important;
+                max-width: 250px !important;
+            }
+            .notification {
+                max-width: 250px !important;
+                font-size: 0.9em !important;
+            }
+        }
+    </style>
     {% if nickname %}
     <div style="position:fixed;top:10px;right:18px;z-index:1100;font-size:0.85em;color:#444;background:rgba(255,255,255,0.7);padding:3px 10px 7px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.07);min-width:120px;text-align:right;display:flex;align-items:center;gap:12px;">
         <div style="display:flex;flex-direction:column;align-items:center;">
             <span style="font-weight:bold;">{{ nickname }}</span>
             <span style="font-size:0.8em;color:#2176ff;">Pixels: <span id="pixel-count">{{ pixels }}</span></span>
-            <span id="pixel-timer" style="font-size:0.8em;color:#888;display:block;margin-top:2px;">Próximo pixel em: <span id="timer-count">15</span>s</span>
+            <div id="pixel-timer" style="font-size:0.8em;color:#888;display:flex;align-items:center;margin-top:4px;gap:6px;">
+                <div id="timer-progress" style="width:20px;height:20px;border-radius:50%;background:conic-gradient(#2176ff 0deg, #e0e0e0 0deg);display:flex;align-items:center;justify-content:center;">
+                    <span id="timer-count" style="font-size:0.6em;font-weight:bold;color:#2176ff;">30</span>
+                </div>
+                <span>próximo pixel</span>
+            </div>
         </div>
         <a href="/profile/" style="display:flex;flex-direction:column;align-items:center;text-decoration:none;pointer-events:auto;">
             <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.07);margin-bottom:2px;">
@@ -38,9 +114,23 @@
     {% endif %}
     <div id="map"></div>
     <!-- Botão Paint na lateral esquerda (vertical com letras corretas, (c) rotacionado e centralizado) -->
-        <button id="paint-btn" style="position:fixed;left:92px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:14px 10px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.1em;cursor:default;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;" title="Atalho: c">
+        <button id="paint-btn" style="position:fixed;left:92px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:14px 10px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.1em;cursor:default;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;" title="Abrir menu de cores (Atalho: C)">
         🎨<br>Cor<br><small>(c)</small>
     </button>
+    
+    <!-- Painel de ajuda de atalhos -->
+    <button id="help-btn" style="position:fixed;left:20px;bottom:20px;z-index:1002;background:rgba(255,255,255,0.9);color:#2176ff;border:1px solid #2176ff;padding:8px;border-radius:50%;width:40px;height:40px;cursor:pointer;font-size:1.2em;" title="Mostrar atalhos">?</button>
+    <div id="help-panel" style="display:none;position:fixed;left:20px;bottom:70px;z-index:1003;background:rgba(255,255,255,0.98);padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15);max-width:300px;">
+        <h4 style="margin:0 0 12px 0;color:#2176ff;">Atalhos de Teclado</h4>
+        <div style="font-size:0.9em;line-height:1.6;">
+            <strong>C</strong> - Abrir/fechar menu de cores<br>
+            <strong>S</strong> - Salvar pintura selecionada<br>
+            <strong>E</strong> - Ativar/desativar borracha<br>
+            <strong>Espaço</strong> - Seleção múltipla<br>
+            <strong>ESC</strong> - Cancelar seleção<br>
+            <strong>Clique</strong> - Info do pixel (menu fechado)
+        </div>
+    </div>
     
 
     <!-- Menu de cores na lateral esquerda, vertical -->
@@ -97,12 +187,17 @@
             clearInterval(timerInterval);
             
             function updateTimer() {
-                // Calcula segundos desde epoch, módulo 15 = tempo desde última recarga
+                // Calcula segundos desde epoch, módulo 30 = tempo desde última recarga
                 const now = Math.floor(Date.now() / 1000);
-                const timeFromLastRecharge = now % 15;
-                const timeToNextRecharge = 15 - timeFromLastRecharge;
+                const timeFromLastRecharge = now % 30;
+                const timeToNextRecharge = 30 - timeFromLastRecharge;
 
                 document.getElementById('timer-count').textContent = timeToNextRecharge;
+                
+                // Atualiza barra de progresso circular
+                const progress = ((30 - timeToNextRecharge) / 30) * 360;
+                document.getElementById('timer-progress').style.background = 
+                    `conic-gradient(#2176ff ${progress}deg, #e0e0e0 ${progress}deg)`;
                 
                 // Quando chegar a 0, solicita o saldo atualizado
                 if (timeToNextRecharge === 1) {
@@ -198,6 +293,27 @@
         let drawnSquares = []; // Movido para cá para estar no escopo global
         let awaitingPixelInfo = false; // Flag para controlar quando mostrar o box
 
+        // Sistema de notificações não intrusivas
+        function showNotification(message, type = 'info', duration = 4000) {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" style="background:none;border:none;color:#999;cursor:pointer;font-size:1.2em;margin-left:10px;">×</button>
+                </div>
+            `;
+            container.appendChild(notification);
+            
+            // Remove automaticamente após duração especificada
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, duration);
+        }
+
         let eraseMode = false;
 
         // Carregamento dinâmico de pixels por região
@@ -225,6 +341,9 @@
             // Evita recarregar a mesma região
             if (loadedRegions.has(regionKey)) return;
             loadedRegions.add(regionKey);
+
+            // Mostra indicador de carregamento
+            document.getElementById('loading-indicator').style.display = 'block';
 
             // Solicita pixels da região visível usando coordenadas inteiras
             if (window.ws && window.ws.readyState === 1) {
@@ -308,6 +427,21 @@
             }
             selectedCells = [];
         };
+        
+        // Sistema de ajuda
+        document.getElementById('help-btn').onclick = function() {
+            const helpPanel = document.getElementById('help-panel');
+            helpPanel.style.display = helpPanel.style.display === 'block' ? 'none' : 'block';
+        };
+        
+        // Fecha painel de ajuda ao clicar fora
+        document.addEventListener('click', function(e) {
+            const helpBtn = document.getElementById('help-btn');
+            const helpPanel = document.getElementById('help-panel');
+            if (!helpBtn.contains(e.target) && !helpPanel.contains(e.target)) {
+                helpPanel.style.display = 'none';
+            }
+        });
 
         // Permite selecionar células SEM precisar clicar em Paint
         // Menu só abre ao clicar em Paint
@@ -457,7 +591,7 @@
 
         document.getElementById('confirm-btn').onclick = function() {
             if (selectedCells.length === 0) {
-                alert('Selecione pelo menos um quadradinho no mapa para pintar!');
+                showNotification('Selecione pelo menos um pixel no mapa para pintar!', 'warning');
                 return;
             }
             // Confirmação para apagar pixels
@@ -467,6 +601,10 @@
                     return;
                 }
             }
+            
+            // Feedback visual de envio
+            showNotification(`Enviando ${selectedCells.length} pixel(s)...`, 'info', 2000);
+            
             // Envia cada pixel com sua cor individual
             const gridPixels = selectedCells.map(cell => {
                 const grid = latLngToGrid(cell.lat, cell.lng);
@@ -565,6 +703,9 @@
                     console.log(`[DEBUG] ✅ Found pixels:`, data.pixels.slice(0, 5)); // Show first 5
                 }
                 
+                // Esconde indicador de carregamento
+                document.getElementById('loading-indicator').style.display = 'none';
+                
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - 12; // Much more relaxed visibility
                 const size = 20;
@@ -581,7 +722,8 @@
                         weight: 2,
                         fillOpacity: 0.9,
                         opacity: 1,
-                        interactive: false
+                        interactive: false,
+                        className: 'pixel-paint-animation'
                     });
                     square.addTo(map);
                     drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
@@ -632,7 +774,12 @@
             
             // Mensagem clara de saldo insuficiente
             if (data.error && data.error.includes('Sem pixels suficientes')) {
-                alert('Você não tem pixels suficientes para pintar todos os quadradinhos selecionados. Aguarde a recarga!');
+                showNotification('Você não tem pixels suficientes! Aguarde a recarga ou reduza a seleção.', 'error');
+            }
+            
+            // Feedback de sucesso para pintura
+            if (data.success) {
+                showNotification(`${data.painted_count || 1} pixel(s) pintado(s) com sucesso! 🎨`, 'success');
             }
             
             // Atualiza saldo de pixels
