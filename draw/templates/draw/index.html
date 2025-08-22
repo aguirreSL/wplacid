@@ -31,14 +31,6 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-        .pixel-paint-animation {
-            animation: pixelPaint 0.3s ease-out;
-        }
-        @keyframes pixelPaint {
-            0% { transform: scale(0.8); opacity: 0.7; }
-            50% { transform: scale(1.1); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
-        }
         .notification {
             background: rgba(255,255,255,0.95);
             border-left: 4px solid #2176ff;
@@ -217,7 +209,7 @@
 
         // Leaflet map
         const map = L.map('map', {
-          zoomControl: false,  // We'll add custom controls
+          zoomControl: true,  // Enable default zoom controls
           attributionControl: true,
           maxZoom: 19,
           minZoom: 1,
@@ -227,12 +219,7 @@
           fadeAnimation: true,
           markerZoomAnimation: true,
           wheelPxPerZoomLevel: 10  // Much easier zooming - 10 trackpad movements equivalent
-    }).setView([0, 0], 6);  // Reasonable initial zoom level
-
-        // Add custom zoom controls positioned on the right
-        L.control.zoom({
-            position: 'topright'
-        }).addTo(map);
+    }).setView([-23.5505, -46.6333], 6);  // São Paulo, Brazil
 
         // Tiles mais leves e smooth
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
@@ -327,7 +314,7 @@
             const maxZoom = map.getMaxZoom();
             
             // Much more restrictive zoom requirement - pixels only visible when very zoomed in
-            if (currentZoom < maxZoom - 2) {
+            if (currentZoom < maxZoom - 4) {
                 // Remove todos os pixels quando zoom distante para melhor performance
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
@@ -727,8 +714,7 @@
                         weight: 2,
                         fillOpacity: 0.9,
                         opacity: 1,
-                        interactive: false,
-                        className: 'pixel-paint-animation'
+                        interactive: false
                     });
                     square.addTo(map);
                     drawnSquares.push({layer: square, minZoom: minVisibleZoom, maxZoom: maxZoom});
