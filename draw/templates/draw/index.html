@@ -561,10 +561,10 @@
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
-                    // Converte coordenadas inteiras de volta para lat/lng
+                    // Converte coordenadas inteiras de volta para lat/lng, sempre snap para grid
                     const latLng = pixel.x !== undefined && pixel.y !== undefined ? 
                         gridToLatLng(pixel.x, pixel.y) : 
-                        { lat: pixel.lat, lng: pixel.lng }; // fallback para formato antigo
+                        gridToLatLng(...Object.values(latLngToGrid(pixel.lat, pixel.lng)));
                     // Remove preview se existir para este pixel
                     removePreviewSquare(latLng.lat, latLng.lng);
                     let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
