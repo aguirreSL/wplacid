@@ -21,10 +21,6 @@
         <button id="close-pixel-info" style="position:absolute;top:8px;right:8px;background:none;border:none;color:#ff4444;font-size:1.2em;cursor:default;width:20px;height:20px;display:flex;align-items:center;justify-content:center;">×</button>
     </div>
     <div id="ws-status" style="position:fixed;right:16px;bottom:32px;z-index:1000;background:none;padding:0 6px;border-radius:6px;font-size:0.85em;color:green;pointer-events:none;box-shadow:none;">WebSocket status</div>
-    <div id="loading-indicator" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1400;background:rgba(255,255,255,0.95);padding:20px 30px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15);text-align:center;">
-        <div style="display:inline-block;width:20px;height:20px;border:3px solid #f3f3f3;border-top:3px solid #2176ff;border-radius:50%;animation:spin 1s linear infinite;margin-right:10px;"></div>
-        <span style="color:#2176ff;font-weight:500;">Carregando pixels...</span>
-    </div>
     <div id="erase-indicator" style="display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1300;background:#ffd700;color:#333;padding:8px 22px;border-radius:18px;box-shadow:0 2px 12px rgba(33,118,255,0.10);font-size:1.1em;font-weight:bold;letter-spacing:1px;">🧽 BORRACHA ATIVA</div>
     <style>
         @keyframes spin {
@@ -213,13 +209,13 @@
           attributionControl: true,
           maxZoom: 19,
           minZoom: 1,
-          zoomSnap: 0.5,  // Smoother zoom steps
-          zoomDelta: 1,    // Smaller zoom increments
-          zoomAnimation: true,
-          fadeAnimation: true,
-          markerZoomAnimation: true,
-          wheelPxPerZoomLevel: 10  // Much easier zooming - 10 trackpad movements equivalent
-    }).setView([-23.5505, -46.6333], 6);  // São Paulo, Brazil
+          zoomSnap: 1,  // Snap to integer zoom levels only
+          zoomDelta: 1,    // Integer zoom increments
+          zoomAnimation: false,  // Disable zoom animation to prevent pixel dancing
+          fadeAnimation: false,  // Disable fade animation
+          markerZoomAnimation: false,  // Disable marker zoom animation
+          wheelPxPerZoomLevel: 60  // Zoom sensitivity
+    }).setView([-23.5505, -46.6333], 10);  // São Paulo, Brazil
 
         // Tiles mais leves e smooth
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
@@ -260,8 +256,9 @@
         
         // Converte lat/lng para coordenadas inteiras do grid com arredondamento consistente
         function latLngToGrid(lat, lng) {
-            const gridX = Math.floor(lng / PIXEL_SIZE_DEGREES + 0.5); // Consistent rounding
-            const gridY = Math.floor(lat / PIXEL_SIZE_DEGREES + 0.5); // Consistent rounding
+            // Usar Math.round para arredondamento mais estável
+            const gridX = Math.round(lng / PIXEL_SIZE_DEGREES);
+            const gridY = Math.round(lat / PIXEL_SIZE_DEGREES);
             return { x: gridX, y: gridY };
         }
         
@@ -338,9 +335,6 @@
             // Evita recarregar a mesma região
             if (loadedRegions.has(regionKey)) return;
             loadedRegions.add(regionKey);
-
-            // Mostra indicador de carregamento
-            document.getElementById('loading-indicator').style.display = 'block';
 
             // Solicita pixels da região visível usando coordenadas inteiras
             if (window.ws && window.ws.readyState === 1) {
@@ -700,9 +694,6 @@
                     console.log(`[DEBUG] ✅ Found pixels:`, data.pixels.slice(0, 5)); // Show first 5
                 }
                 
-                // Esconde indicador de carregamento
-                document.getElementById('loading-indicator').style.display = 'none';
-                
                 const maxZoom = map.getMaxZoom();
                 const minVisibleZoom = maxZoom - ZOOM_FACTOR; // Much more restrictive - pixels only at high zoom
                 const size = 20;
@@ -741,17 +732,12 @@
                     gridToLatLng(data.x, data.y) :
                     gridToLatLng(...Object.values(latLngToGrid(data.lat, data.lng)));
 
+                // Remove pixel existente na mesma posição para evitar duplicatas
+                removePixelAtPosition(latLng.lat, latLng.lng);
+
                 // Remove overlay apenas se cor for 'transparent'
                 if (data.color === 'transparent') {
-                    for (let i = drawnSquares.length-1; i >= 0; i--) {
-                        const obj = drawnSquares[i];
-                        const bounds = obj.layer.getBounds();
-                        const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
-                        if (Math.abs(center[0]-latLng.lat)<0.0000001 && Math.abs(center[1]-latLng.lng)<0.0000001) {
-                            map.removeLayer(obj.layer);
-                            drawnSquares.splice(i,1);
-                        }
-                    }
+                    return; // Já foi removido pela função acima
                 }
 
                 // Remove preview se existir para este pixel
@@ -813,12 +799,38 @@
             }
         };
 
+        function removePixelAtPosition(lat, lng) {
+            const gridCoords = latLngToGrid(lat, lng);
+            const targetCenter = gridToLatLng(gridCoords.x, gridCoords.y);
+            
+            // Remove pixels existentes na mesma posição do grid
+            drawnSquares = drawnSquares.filter(obj => {
+                const bounds = obj.layer.getBounds();
+                const centerLat = (bounds.getNorth() + bounds.getSouth()) / 2;
+                const centerLng = (bounds.getEast() + bounds.getWest()) / 2;
+                
+                // Se é a mesma posição do grid, remove
+                const isSamePosition = Math.abs(centerLat - targetCenter.lat) < PIXEL_SIZE_DEGREES / 4 &&
+                                     Math.abs(centerLng - targetCenter.lng) < PIXEL_SIZE_DEGREES / 4;
+                
+                if (isSamePosition) {
+                    map.removeLayer(obj.layer);
+                    return false; // Remove do array
+                }
+                return true; // Mantém no array
+            });
+        }
+
         function getSquareBounds(lat, lng, sizeMeters) {
+            // Primeiro, snap para o grid para garantir alinhamento perfeito
+            const gridCoords = latLngToGrid(lat, lng);
+            const centerLatLng = gridToLatLng(gridCoords.x, gridCoords.y);
+            
             // Use half the pixel size for perfect grid alignment
             const halfPixel = PIXEL_SIZE_DEGREES / 2;
             return [
-                [lat - halfPixel, lng - halfPixel],
-                [lat + halfPixel, lng + halfPixel]
+                [centerLatLng.lat - halfPixel, centerLatLng.lng - halfPixel],
+                [centerLatLng.lat + halfPixel, centerLatLng.lng + halfPixel]
             ];
         }
 
