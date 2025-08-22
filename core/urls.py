@@ -18,9 +18,18 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from draw import views
+from django.http import HttpResponse
+
+def simple_test(request):
+    return HttpResponse("Hello Railway! Server is working.")
+
+def simple_root(request):
+    return HttpResponse("<h1>WPlacid is running!</h1><p><a href='/test/'>Test endpoint</a></p><p><a href='/login/'>Original login</a></p>")
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('test/', simple_test),  # Super simple test endpoint
+    path('simple/', simple_root),  # Simple root alternative
     path('', views.index),
     path('register/', views.register),
     path('login/', views.login),

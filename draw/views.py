@@ -229,8 +229,8 @@ def index(request):
         # Skip Redis for now to isolate the problem
         pixels = 1000
         
-        print(f"[INDEX] Rendering for user {nickname} with {pixels} pixels")
-        return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
+        print(f"[INDEX] Rendering SIMPLE template for user {nickname} with {pixels} pixels")
+        return render(request, 'draw/simple.html', {"nickname": nickname, "pixels": pixels})
         
     except Exception as e:
         print(f"[INDEX ERROR] Exception in index view: {e}")
