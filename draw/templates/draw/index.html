@@ -123,11 +123,11 @@
         // Leaflet map
         const map = L.map('map', {
           zoomControl: false,
-          attributionControl: false,
+          attributionControl: true,
           maxZoom: 19,
           minZoom: 2,
-          zoomSnap: 0.1,
-          zoomDelta: 1.3,
+          zoomSnap: 0.5,
+          zoomDelta: 2,
           zoomAnimation: true,
           fadeAnimation: true,
           markerZoomAnimation: true,
@@ -135,7 +135,7 @@
     }).setView([0, 0], 2);
 
         // Tiles mais leves e smooth
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/{z}/{x}/{y}{r}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap © CartoDB',
             subdomains: 'abcd',
