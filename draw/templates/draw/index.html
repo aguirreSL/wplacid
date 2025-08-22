@@ -217,17 +217,22 @@
 
         // Leaflet map
         const map = L.map('map', {
-          zoomControl: false,
+          zoomControl: false,  // We'll add custom controls
           attributionControl: true,
           maxZoom: 19,
-          minZoom: 2,
-          zoomSnap: 0.5,
-          zoomDelta: 2,
+          minZoom: 1,
+          zoomSnap: 0.25,  // Smoother zoom steps
+          zoomDelta: 1,    // Smaller zoom increments
           zoomAnimation: true,
           fadeAnimation: true,
           markerZoomAnimation: true,
-          wheelPxPerZoomLevel: 20  // Much easier zooming - less trackpad movement needed
-    }).setView([0, 0], 2);
+          wheelPxPerZoomLevel: 60  // Much easier zooming - 10 trackpad movements equivalent
+    }).setView([0, 0], 4);  // Reasonable initial zoom level
+
+        // Add custom zoom controls positioned on the right
+        L.control.zoom({
+            position: 'topright'
+        }).addTo(map);
 
         // Tiles mais leves e smooth
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
@@ -321,8 +326,8 @@
             const currentZoom = map.getZoom();
             const maxZoom = map.getMaxZoom();
             
-            // Much more relaxed zoom restriction - pixels visible much earlier
-            if (currentZoom < maxZoom - 12) {
+            // Much more restrictive zoom requirement - pixels only visible when very zoomed in
+            if (currentZoom < maxZoom - 2) {
                 // Remove todos os pixels quando zoom distante para melhor performance
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
@@ -480,7 +485,7 @@
         // Seleção de células no mapa
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 7) return; // Slightly relaxed
+            if (currentZoom < maxZoom - 2) return; // Much more restrictive - interactions only at high zoom
             if (eraseMode && colorMenuOpen) {
                 selecting = true;
                 eraseCell(e.latlng);
@@ -498,7 +503,7 @@
         map.on('mousemove', function(e) {
             lastMouseEvent = e; // Guarda a posição atual do mouse
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 8) return; // Slightly relaxed for mousemove
+            if (currentZoom < maxZoom - 2) return; // Much more restrictive - interactions only at high zoom
             // Erase múltiplo se espaço pressionado
             if (eraseMode && colorMenuOpen && (selecting || spaceSelecting)) {
                 eraseCell(e.latlng);
@@ -707,7 +712,7 @@
                 document.getElementById('loading-indicator').style.display = 'none';
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 12; // Much more relaxed visibility
+                const minVisibleZoom = maxZoom - 2; // Much more restrictive - pixels only at high zoom
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
@@ -737,7 +742,7 @@
                 if (!data.color) return; // Só processa se tiver cor
 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 12; // Much more relaxed visibility
+                const minVisibleZoom = maxZoom - 2; // Much more restrictive - pixels only at high zoom
                 const size = 20;
 
                 // Snap old pixels to grid for perfect alignment
