@@ -472,7 +472,7 @@
         // Seleção de células no mapa
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 2) return; // Much more restrictive - interactions only at high zoom
+            if (currentZoom < maxZoom - 6) return; // Much more restrictive - interactions only at high zoom
             if (eraseMode && colorMenuOpen) {
                 selecting = true;
                 eraseCell(e.latlng);
@@ -490,7 +490,7 @@
         map.on('mousemove', function(e) {
             lastMouseEvent = e; // Guarda a posição atual do mouse
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 2) return; // Much more restrictive - interactions only at high zoom
+            if (currentZoom < maxZoom - 6) return; // Much more restrictive - interactions only at high zoom
             // Erase múltiplo se espaço pressionado
             if (eraseMode && colorMenuOpen && (selecting || spaceSelecting)) {
                 eraseCell(e.latlng);
