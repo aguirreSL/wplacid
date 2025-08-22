@@ -8,27 +8,11 @@ try:
     django.setup()
     print("[WPLACID] Django setup completed successfully")
     
-    from channels.routing import ProtocolTypeRouter, URLRouter
-    from channels.auth import AuthMiddlewareStack
     from django.core.asgi import get_asgi_application
-    import draw.routing
     
-    print("[WPLACID] All imports loaded successfully")
-    
-    # Get the Django ASGI application
-    django_asgi_app = get_asgi_application()
-    print("[WPLACID] Django ASGI application created")
-    
-    application = ProtocolTypeRouter({
-        "http": django_asgi_app,
-        "websocket": AuthMiddlewareStack(
-            URLRouter(
-                draw.routing.websocket_urlpatterns
-            )
-        ),
-    })
-    
-    print("[WPLACID] ASGI application configured successfully")
+    # Test with simple HTTP first to isolate the problem
+    application = get_asgi_application()
+    print("[WPLACID] Simple HTTP ASGI application created (WebSocket disabled for debugging)")
     
 except Exception as e:
     print(f"[WPLACID ERROR] Failed to setup ASGI: {e}")

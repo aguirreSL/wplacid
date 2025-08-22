@@ -214,28 +214,30 @@ def profile(request):
 from django.shortcuts import render
 
 def index(request):
-    nickname = request.session.get("nickname")
-    if not nickname:
-        from django.shortcuts import redirect
-        return redirect("/login/")
-    
-    # Busca pixels do usuário
-    async def get_pixels():
-        try:
-            r = await get_redis()
-            user_key = f"user:{nickname}"
-            pixels = await r.hget(user_key, "pixels")
-            return int(pixels) if pixels else 1000
-        except Exception as e:
-            print(f"[INDEX ERROR] Failed to get pixels for {nickname}: {e}")
-            return 1000
-    
-    pixels = run_async_safe(get_pixels())
-    if pixels is None:
+    # Simplified version for debugging 502 error
+    try:
+        print("[INDEX] Starting index view")
+        
+        nickname = request.session.get("nickname")
+        if not nickname:
+            print("[INDEX] No nickname, redirecting to login")
+            from django.shortcuts import redirect
+            return redirect("/login/")
+        
+        print(f"[INDEX] User found: {nickname}")
+        
+        # Skip Redis for now to isolate the problem
         pixels = 1000
-    
-    print(f"[INDEX] Rendering for user {nickname} with {pixels} pixels")
-    return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
+        
+        print(f"[INDEX] Rendering for user {nickname} with {pixels} pixels")
+        return render(request, 'draw/index.html', {"nickname": nickname, "pixels": pixels})
+        
+    except Exception as e:
+        print(f"[INDEX ERROR] Exception in index view: {e}")
+        import traceback
+        print(f"[INDEX ERROR] Traceback: {traceback.format_exc()}")
+        from django.http import HttpResponse
+        return HttpResponse(f"Error in index view: {e}", status=500)
 
 @csrf_exempt
 def download_backup(request):
