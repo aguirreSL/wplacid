@@ -38,7 +38,7 @@
     {% endif %}
     <div id="map"></div>
     <!-- Botão Paint na lateral esquerda (vertical com letras corretas, (c) rotacionado e centralizado) -->
-        <button id="paint-btn" style="position:fixed;left:92px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:14px 10px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.1em;cursor:default;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;" title="Atalho: P">
+        <button id="paint-btn" style="position:fixed;left:92px;top:50%;transform:translateY(-50%);z-index:1002;background:#2176ff;color:#fff;border:none;padding:14px 10px;border-radius:32px;box-shadow:0 2px 16px rgba(0,0,0,0.12);font-size:1.1em;cursor:default;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;" title="Atalho: c">
         🎨<br>Cor<br><small>(c)</small>
     </button>
     
@@ -458,6 +458,13 @@
             if (selectedCells.length === 0) {
                 alert('Selecione pelo menos um quadradinho no mapa para pintar!');
                 return;
+            }
+            // Confirmação para apagar pixels
+            const isErasing = selectedCells.some(cell => cell.color === 'transparent');
+            if (isErasing) {
+                if (!confirm('Você selecionou a cor transparente. Isso irá apagar os pixels selecionados. Tem certeza?')) {
+                    return;
+                }
             }
             // Envia cada pixel com sua cor individual
             const gridPixels = selectedCells.map(cell => {
