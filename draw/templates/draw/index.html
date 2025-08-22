@@ -229,6 +229,11 @@
             opacity: 1
         }).addTo(map);
 
+        // Configuração centralizada do zoom para pixels
+        const ZOOM_FACTOR = 10; // Ajuste este valor para controlar quando pixels aparecem
+        // Valores maiores = pixels aparecem mais cedo (menos zoom necessário)
+        // Valores menores = pixels aparecem mais tarde (mais zoom necessário)
+
         ws.onopen = function() {
             document.getElementById('ws-status').textContent = 'Conectado, ok.';
             document.getElementById('ws-status').style.color = 'green';
@@ -244,7 +249,7 @@
 
         // GRID CONFIG
         const maxZoom = map.getMaxZoom();
-        const gridZoom = maxZoom - 8;
+        const gridZoom = maxZoom - ZOOM_FACTOR;
         const gridSizeMeters = 20;
 
         // Sistema de coordenadas inteiras do grid
@@ -314,7 +319,7 @@
             const maxZoom = map.getMaxZoom();
             
             // Much more restrictive zoom requirement - pixels only visible when very zoomed in
-            if (currentZoom < maxZoom - 4) {
+            if (currentZoom < maxZoom - ZOOM_FACTOR) {
                 // Remove todos os pixels quando zoom distante para melhor performance
                 drawnSquares.forEach(obj => map.removeLayer(obj.layer));
                 drawnSquares = [];
@@ -472,7 +477,7 @@
         // Seleção de células no mapa
         map.on('mousedown', function(e) {
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 6) return; // Much more restrictive - interactions only at high zoom
+            if (currentZoom < maxZoom - ZOOM_FACTOR) return; // Much more restrictive - interactions only at high zoom
             if (eraseMode && colorMenuOpen) {
                 selecting = true;
                 eraseCell(e.latlng);
@@ -490,7 +495,7 @@
         map.on('mousemove', function(e) {
             lastMouseEvent = e; // Guarda a posição atual do mouse
             const currentZoom = map.getZoom();
-            if (currentZoom < maxZoom - 6) return; // Much more restrictive - interactions only at high zoom
+            if (currentZoom < maxZoom - ZOOM_FACTOR) return; // Much more restrictive - interactions only at high zoom
             // Erase múltiplo se espaço pressionado
             if (eraseMode && colorMenuOpen && (selecting || spaceSelecting)) {
                 eraseCell(e.latlng);
@@ -617,7 +622,7 @@
                     interactive: false
                 });
                 square.addTo(map);
-                drawnSquares.push({layer: square, minZoom: map.getMaxZoom() - 10, maxZoom: map.getMaxZoom()});
+                drawnSquares.push({layer: square, minZoom: map.getMaxZoom() - ZOOM_FACTOR, maxZoom: map.getMaxZoom()});
             });
             // Após salvar, limpa seleção e saldo
             if (initialPixelCount !== null) {
@@ -699,7 +704,7 @@
                 document.getElementById('loading-indicator').style.display = 'none';
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 6; // Much more restrictive - pixels only at high zoom
+                const minVisibleZoom = maxZoom - ZOOM_FACTOR; // Much more restrictive - pixels only at high zoom
                 const size = 20;
                 
                 data.pixels.forEach(pixel => {
@@ -728,7 +733,7 @@
                 if (!data.color) return; // Só processa se tiver cor
 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - 6; // Much more restrictive - pixels only at high zoom
+                const minVisibleZoom = maxZoom - ZOOM_FACTOR; // Much more restrictive - pixels only at high zoom
                 const size = 20;
 
                 // Snap old pixels to grid for perfect alignment
@@ -907,7 +912,7 @@
                 const cell = snapToGrid(e.latlng);
                 // Só consulta info se menu fechado e zoom máximo
                 const currentZoom = map.getZoom();
-                if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - 8) { // Relaxed for pixel info
+                if (!colorMenuOpen && currentZoom >= map.getMaxZoom() - ZOOM_FACTOR) { // Relaxed for pixel info
                     if (window.ws) {
                         // Marca que estamos aguardando info para mostrar o box
                         awaitingPixelInfo = true;
