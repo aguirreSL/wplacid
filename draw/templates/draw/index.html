@@ -80,6 +80,14 @@
                 font-size: 0.9em !important;
             }
         }
+        /* Favorite star marker */
+        .fav-star {
+            color: #ffd700;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 0 0 2px rgba(0,0,0,0.4), 0 1px 0 rgba(0,0,0,0.25);
+            line-height: 16px;
+        }
     </style>
     {% if nickname %}
     <div style="position:fixed;top:10px;right:18px;z-index:1100;font-size:0.85em;color:#444;background:rgba(255,255,255,0.7);padding:3px 10px 7px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.07);min-width:120px;text-align:right;display:flex;align-items:center;gap:12px;">
@@ -325,6 +333,14 @@
         let colorMenuOpen = false;
         let loadedRegions = new Set(); // Cache de regiões já carregadas
         let drawnSquares = []; // Movido para cá para estar no escopo global
+        // Layer para estrelas de favoritos (mostra quando der zoom out)
+        let favoriteStarsLayer = L.layerGroup();
+        let favoriteStarIcon = L.divIcon({
+            className: 'fav-star',
+            html: '★',
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
         let awaitingPixelInfo = false; // Flag para controlar quando mostrar o box
 
         // Sistema de notificações não intrusivas
@@ -389,6 +405,33 @@
                         south_y: southEastGrid.y
                     }
                 }));
+            }
+        }
+
+        // Favoritos: busca do backend e desenha estrelas clicáveis
+        async function refreshFavoriteMarkers() {
+            try {
+                const res = await fetch('/get_favorite_pixels');
+                if (!res.ok) return;
+                const data = await res.json();
+                // Limpa camada anterior
+                favoriteStarsLayer.clearLayers();
+                if (!data.favorites) return;
+                const maxZoom = map.getMaxZoom();
+                const minVisibleZoom = maxZoom - ZOOM_FACTOR;
+                data.favorites.slice(0, 10).forEach(f => {
+                    const ll = gridToLatLng(f.x, f.y);
+                    const m = L.marker([ll.lat, ll.lng], { icon: favoriteStarIcon, keyboard: false, title: `Favorito (${f.x},${f.y})` });
+                    m.on('click', () => {
+                        map.setView([ll.lat, ll.lng], minVisibleZoom);
+                        // Garante que pixels sejam carregados após o zoom
+                        setTimeout(loadPixelsForCurrentView, 250);
+                    });
+                    favoriteStarsLayer.addLayer(m);
+                });
+                updateSquareVisibility();
+            } catch (e) {
+                // Silencia erros (usuário não logado, etc.)
             }
         }
 
@@ -1026,6 +1069,8 @@
 
         function updateSquareVisibility() {
             const currentZoom = map.getZoom();
+            const maxZoom = map.getMaxZoom();
+            const minVisibleZoom = maxZoom - ZOOM_FACTOR;
             drawnSquares.forEach(obj => {
                 if (currentZoom >= obj.minZoom && currentZoom <= obj.maxZoom) {
                     obj.layer.setStyle({ opacity: 1, fillOpacity: 1 });
@@ -1033,6 +1078,16 @@
                     obj.layer.setStyle({ opacity: 0, fillOpacity: 0 });
                 }
             });
+            // Alterna visibilidade das estrelas de favoritos
+            if (currentZoom < minVisibleZoom) {
+                if (!map.hasLayer(favoriteStarsLayer)) {
+                    favoriteStarsLayer.addTo(map);
+                }
+            } else {
+                if (map.hasLayer(favoriteStarsLayer)) {
+                    map.removeLayer(favoriteStarsLayer);
+                }
+            }
             // Atualiza cursor e indicador visual
             const eraseIndicator = document.getElementById('erase-indicator');
             if (eraseMode && colorMenuOpen) {
@@ -1047,6 +1102,11 @@
         }
 
         map.on('zoomend', updateSquareVisibility);
+        // Atualiza estrelas quando mover/zooms terminam (para manter em sincronia)
+        map.on('moveend', () => {
+            // nada a recalcular (são marcadores), apenas garantir visibilidade correta
+            updateSquareVisibility();
+        });
 
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
@@ -1133,18 +1193,24 @@
                         method: 'POST',
                         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                         body: `x=${info.x}&y=${info.y}`
-                    }).then(() => {
+                    }).then(async (res) => {
                         btn.innerHTML = '☆ Favorito';
                         btn.style.color = '#888';
+                        await refreshFavoriteMarkers();
                     });
                 } else {
                     fetch('/add_favorite_pixel', {
                         method: 'POST',
                         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                         body: `x=${info.x}&y=${info.y}`
-                    }).then(() => {
+                    }).then(async (res) => {
+                        if (!res.ok) {
+                            try { const j = await res.json(); showNotification(j.error || 'Não foi possível adicionar favorito.', 'error'); } catch(_) { showNotification('Não foi possível adicionar favorito.', 'error'); }
+                            return;
+                        }
                         btn.innerHTML = '★ Favorito';
                         btn.style.color = '#ff69b4';
+                        await refreshFavoriteMarkers();
                     });
                 }
             };
@@ -1157,6 +1223,11 @@
             
             setTimeout(() => { box.style.display = 'none'; }, 5000);
         }
+
+        // Carrega favoritos ao iniciar
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshFavoriteMarkers();
+        });
 
             // Detecta clique no mapa para consultar pixel
             map.on('click', function(e) {

@@ -1,6 +1,7 @@
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from .models import FavoritePixel, CustomUser
 @csrf_exempt
 @require_POST
@@ -12,6 +13,10 @@ def add_favorite_pixel(request):
         return JsonResponse({"error": "Missing data."}, status=400)
     try:
         user = CustomUser.objects.get(username=nickname)
+        # Enforce max 10 favorites per user
+        current_count = FavoritePixel.objects.filter(user=user).count()
+        if current_count >= 10:
+            return JsonResponse({"error": "Limite de 10 pixels favoritos atingido."}, status=400)
         FavoritePixel.objects.get_or_create(user=user, x=int(x), y=int(y))
         return JsonResponse({"success": True})
     except Exception as e:
@@ -32,13 +37,19 @@ def remove_favorite_pixel(request):
     except Exception as e:
         return JsonResponse({"error": str(e)}, status=500)
 
-@login_required
+@csrf_exempt
 def get_favorite_pixels(request):
-    nickname = request.user.username
-    user = CustomUser.objects.get(username=nickname)
-    favorites = FavoritePixel.objects.filter(user=user)
+    # Use session nickname to align with existing session-based flow
+    nickname = request.session.get("nickname")
+    if not nickname:
+        return JsonResponse({"favorites": []})
+    try:
+        user = CustomUser.objects.get(username=nickname)
+    except CustomUser.DoesNotExist:
+        return JsonResponse({"favorites": []})
+    favorites = FavoritePixel.objects.filter(user=user).order_by('-created_at')[:10]
     fav_list = [{"x": f.x, "y": f.y, "created_at": f.created_at.isoformat()} for f in favorites]
-    return JsonResponse({"favorites": fav_list})
+    return JsonResponse({"favorites": fav_list, "limit": 10})
 import os
 import hashlib
 import redis.asyncio as aioredis

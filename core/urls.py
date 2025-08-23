@@ -36,4 +36,8 @@ urlpatterns = [
     path('backup/download/', views.download_backup),
     path('backup/status/', views.backup_status),
     path('logout/', views.logout),
+    # Favorite pixels API
+    path('get_favorite_pixels', views.get_favorite_pixels),
+    path('add_favorite_pixel', views.add_favorite_pixel),
+    path('remove_favorite_pixel', views.remove_favorite_pixel),
 ]
