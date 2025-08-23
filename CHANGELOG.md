@@ -1,5 +1,13 @@
 # Changelog WPlacid.xet
 
+## 23/08/2025 - Suporte a deploy local (Daphne)
+- Adicionado script de inicialização local `start_local_daphne.sh` para executar migrations, iniciar `pixel_recharge` em background e subir Daphne (ASGI) para testes locais com WebSockets.
+- Adicionado `start_daphne.sh` e `Makefile` com alvos úteis (`runserver`, `daphne`, `redis-up`) para facilitar desenvolvimento local.
+- Atualizado `README.md` com instruções de Quickstart para rodar localmente sem afetar o deploy no Railway; `.env.local` e `logs/` são git-ignorados.
+- Criado conveniência para fallback de Redis via Docker (`redis-local`) em ambiente de desenvolvimento.
+- Corrigido `core/settings.py` para garantir `DEBUG` padrão como False quando `DJANGO_DEBUG` não estiver definido, evitando falhas no deploy.
+
+
 ## 22/08/2025 - Otimização da Experiência do Usuário
 - **Sistema de Notificações**: Substituição de alertas intrusivos por notificações elegantes no canto superior direito.
 - **Timer Visual Melhorado**: Barra de progresso circular no timer de recarga, mostrando visualmente o tempo restante.
