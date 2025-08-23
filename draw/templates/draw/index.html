@@ -1,3 +1,25 @@
+        // Color shortcuts: 1=pink, 2=ciano, ... 9=last, 0=transparent
+        const colorShortcuts = {
+            '1': '#ff69b4', // pink
+            '2': '#00ffff', // ciano
+            '3': '#800080', // roxo
+            '4': '#008000', // verde
+            '5': '#808000', // marrom
+            '6': '#800000', // vermelho
+            '7': '#008080', // azul
+            '8': '#c0c0c0', // cinza claro
+            '9': '#808080', // cinza escuro
+            '0': 'transparent' // transparente
+        };
+
+        document.addEventListener('keydown', function(e) {
+            if (colorMenuOpen && e.key in colorShortcuts) {
+                e.preventDefault();
+                const color = colorShortcuts[e.key];
+                selectColorButton(color);
+                localStorage.setItem('lastUsedColor', color);
+            }
+        });
 <html>
 <head>
     <meta charset="utf-8">
@@ -489,13 +511,13 @@
                 addPreviewCell(e.latlng, false);
                 return;
             }
-            if (!mouseDownOnMap && !colorMenuOpen) {
+            if (!mouseDownOnMap) {
                 // Remove previous hover
                 if (hoverSquare) {
                     map.removeLayer(hoverSquare);
                     hoverSquare = null;
                 }
-                // Add faded hover square
+                // Add faded hover square (always, even if colorMenuOpen)
                 const cell = snapToGrid(e.latlng);
                 hoverSquare = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
                     color: '#000',
