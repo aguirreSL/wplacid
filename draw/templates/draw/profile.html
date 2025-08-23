@@ -181,6 +181,18 @@
             <div class="info">Apelido do Xet: <b>{{ nickname }}</b></div>
             <div class="info">Saldo de pixels: <b>{{ pixels }}</b></div>
             <div class="info">Balde de pixel: <b>{{ max_pixels }}</b></div>
+            <div class="info">
+                <b>Favoritos:</b>
+                {% if favorites and favorites|length > 0 %}
+                <ul style="margin-top:8px;">
+                    {% for fav in favorites %}
+                    <li>Pixel: (<b>{{ fav.x }}</b>, <b>{{ fav.y }}</b>) <span style="color:#888;font-size:0.9em;">{{ fav.created_at|slice:":19" }}</span></li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <span style="color:#888;">Nenhum pixel favorito ainda.</span>
+                {% endif %}
+            </div>
             <a class="link" href="#" id="show-nickname-form">Mudar apelido</a>
             <a class="link" href="#" id="show-password-form">Mudar senha</a>
             <form method="post" action="/profile/" id="nickname-form" style="display:none; margin-top:12px;">

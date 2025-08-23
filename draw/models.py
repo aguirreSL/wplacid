@@ -76,6 +76,13 @@ async def update_redis_pixels(user_obj):
 	except Exception as e:
 		print(f"[SIGNAL] Error syncing to Redis: {e}")
 
-from django.db import models
 
-# Create your models here.
+# Favorite pixel model
+class FavoritePixel(models.Model):
+	user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='favorite_pixels')
+	x = models.IntegerField()
+	y = models.IntegerField()
+	created_at = models.DateTimeField(auto_now_add=True)
+
+	class Meta:
+		unique_together = ('user', 'x', 'y')

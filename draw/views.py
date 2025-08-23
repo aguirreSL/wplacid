@@ -1,3 +1,43 @@
+from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required
+from .models import FavoritePixel, CustomUser
+@csrf_exempt
+@require_POST
+def add_favorite_pixel(request):
+    nickname = request.session.get("nickname")
+    x = request.POST.get("x")
+    y = request.POST.get("y")
+    if not nickname or x is None or y is None:
+        return JsonResponse({"error": "Missing data."}, status=400)
+    try:
+        user = CustomUser.objects.get(username=nickname)
+        FavoritePixel.objects.get_or_create(user=user, x=int(x), y=int(y))
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+@csrf_exempt
+@require_POST
+def remove_favorite_pixel(request):
+    nickname = request.session.get("nickname")
+    x = request.POST.get("x")
+    y = request.POST.get("y")
+    if not nickname or x is None or y is None:
+        return JsonResponse({"error": "Missing data."}, status=400)
+    try:
+        user = CustomUser.objects.get(username=nickname)
+        FavoritePixel.objects.filter(user=user, x=int(x), y=int(y)).delete()
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+@login_required
+def get_favorite_pixels(request):
+    nickname = request.user.username
+    user = CustomUser.objects.get(username=nickname)
+    favorites = FavoritePixel.objects.filter(user=user)
+    fav_list = [{"x": f.x, "y": f.y, "created_at": f.created_at.isoformat()} for f in favorites]
+    return JsonResponse({"favorites": fav_list})
 import os
 import hashlib
 import redis.asyncio as aioredis
@@ -195,15 +235,22 @@ def profile(request):
             nickname_local = nickname
         pixels = await r.hget(user_key, "pixels")
         max_pixels = await r.hget(user_key, "max_pixels")
+        # Get favorite pixels from DB
+        try:
+            user_obj = CustomUser.objects.get(username=nickname_local)
+            favorites = FavoritePixel.objects.filter(user=user_obj)
+            fav_list = [{"x": f.x, "y": f.y, "created_at": f.created_at.isoformat()} for f in favorites]
+        except Exception:
+            fav_list = []
         return {
             "nickname": nickname_local,
             "pixels": int(pixels) if pixels else 1000,
-            "max_pixels": int(max_pixels) if max_pixels else 1000
+            "max_pixels": int(max_pixels) if max_pixels else 1000,
+            "favorites": fav_list
         }
-    
     context = run_async_safe(get_profile_data())
     if context is None:
-        context = {"nickname": nickname, "pixels": 1000, "max_pixels": 1000}
+        context = {"nickname": nickname, "pixels": 1000, "max_pixels": 1000, "favorites": []}
     return render(request, "draw/profile.html", context)
 
 from django.shortcuts import render
