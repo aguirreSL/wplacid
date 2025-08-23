@@ -482,9 +482,13 @@
             if (mouseDownOnMap && !isDraggingMap) {
                 isDraggingMap = true;
             }
-            // Show faded hover indication only if not dragging and at high zoom
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - ZOOM_FACTOR) return;
+            // Multiple selection with space bar
+            if (spaceSelecting && colorMenuOpen && selectedColor) {
+                addPreviewCell(e.latlng, false);
+                return;
+            }
             if (!mouseDownOnMap && !colorMenuOpen) {
                 // Remove previous hover
                 if (hoverSquare) {
@@ -540,32 +544,45 @@
             if (colorMenuOpen && selectedColor && !eraseMode) {
                 const corAtual = getSelectedColor();
                 const grid = latLngToGrid(cell.lat, cell.lng);
-                // Verifica se já está selecionado primeiro
-                if (selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) return;
-                if (spaceSelecting) {
-                    selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
-                    if (initialPixelCount !== null) {
-                        let saldo = initialPixelCount - selectedCells.length;
-                        if (saldo < 0) saldo = 0;
-                        document.getElementById('pixel-count').textContent = saldo;
+                // If already selected, update its color
+                let idx = selectedCells.findIndex(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001);
+                if (idx !== -1) {
+                    selectedCells[idx].color = corAtual;
+                    // Remove previous preview for this cell
+                    for (let i = previewSquares.length-1; i >= 0; i--) {
+                        const bounds = previewSquares[i].getBounds();
+                        const center = [(bounds.getSouthWest().lat+bounds.getNorthEast().lat)/2, (bounds.getSouthWest().lng+bounds.getNorthEast().lng)/2];
+                        if (Math.abs(center[0]-cell.lat)<0.0000001 && Math.abs(center[1]-cell.lng)<0.0000001) {
+                            map.removeLayer(previewSquares[i]);
+                            previewSquares.splice(i,1);
+                        }
                     }
                 } else {
-                    ws.send(JSON.stringify({ action: 'get_pixel_info', x: grid.x, y: grid.y }));
-                    ws.onmessage = function(e) {
-                        let data;
-                        try { data = JSON.parse(e.data); } catch (err) { return; }
-                        if (data.x === grid.x && data.y === grid.y) {
-                            if (data.color && data.color.toLowerCase() === corAtual.toLowerCase()) return;
-                            if (!selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) {
-                                selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
-                                if (initialPixelCount !== null) {
-                                    let saldo = initialPixelCount - selectedCells.length;
-                                    if (saldo < 0) saldo = 0;
-                                    document.getElementById('pixel-count').textContent = saldo;
+                    if (spaceSelecting) {
+                        selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
+                        if (initialPixelCount !== null) {
+                            let saldo = initialPixelCount - selectedCells.length;
+                            if (saldo < 0) saldo = 0;
+                            document.getElementById('pixel-count').textContent = saldo;
+                        }
+                    } else {
+                        ws.send(JSON.stringify({ action: 'get_pixel_info', x: grid.x, y: grid.y }));
+                        ws.onmessage = function(e) {
+                            let data;
+                            try { data = JSON.parse(e.data); } catch (err) { return; }
+                            if (data.x === grid.x && data.y === grid.y) {
+                                if (data.color && data.color.toLowerCase() === corAtual.toLowerCase()) return;
+                                if (!selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) {
+                                    selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
+                                    if (initialPixelCount !== null) {
+                                        let saldo = initialPixelCount - selectedCells.length;
+                                        if (saldo < 0) saldo = 0;
+                                        document.getElementById('pixel-count').textContent = saldo;
+                                    }
                                 }
                             }
-                        }
-                    };
+                        };
+                    }
                 }
                 // Solid preview for selected pixel
                 let square = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
