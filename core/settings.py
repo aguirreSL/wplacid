@@ -22,6 +22,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'unsafe-default-key')
 
+# Read debug flag from environment; default is False so production isn't affected.
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
+
 # Default allowed hosts: include production host. We'll override when DEBUG for local dev.
 ALLOWED_HOSTS = ['wplacid.up.railway.app']
 
