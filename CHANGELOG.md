@@ -1,5 +1,14 @@
 # Changelog WPlacid.xet
 
+## 23/08/2025 - Borracha (atalho B), Transparente (apagar pago) e ícone atualizado
+- Ícone da borracha atualizado para SVG do Lucide (licença permissiva) incorporado inline no botão do menu de cores.
+- Atalho da borracha alterado de "E" para "B"; estado do botão e do atalho ficam sincronizados (contorno azul quando ativo) e indicador “␡ Borracha Ativa”.
+- Semântica ajustada:
+	- Borracha: agora cancela/deseleciona pixels da seleção pendente (não gasta saldo) — comportamento antes associado ao transparente.
+	- Transparente (0): agora apaga pixels já pintados (operação paga), com preview em contorno vermelho tracejado e confirmação no salvar.
+- Painel de ajuda e tooltip do botão atualizados para refletir o novo atalho (B) e a mudança de comportamento.
+- Ajustes no frontend para suportar a nova lógica (detecção de pixel já pintado, remoção de previews por célula e controle de visibilidade dos layers).
+
 ## 23/08/2025 - Suporte a deploy local (Daphne)
 - Adicionado script de inicialização local `start_local_daphne.sh` para executar migrations, iniciar `pixel_recharge` em background e subir Daphne (ASGI) para testes locais com WebSockets.
 - Adicionado `start_daphne.sh` e `Makefile` com alvos úteis (`runserver`, `daphne`, `redis-up`) para facilitar desenvolvimento local.
