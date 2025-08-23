@@ -1,25 +1,4 @@
-        // Color shortcuts: 1=pink, 2=ciano, ... 9=last, 0=transparent
-        const colorShortcuts = {
-            '1': '#ff69b4', // pink
-            '2': '#00ffff', // ciano
-            '3': '#800080', // roxo
-            '4': '#008000', // verde
-            '5': '#808000', // marrom
-            '6': '#800000', // vermelho
-            '7': '#008080', // azul
-            '8': '#c0c0c0', // cinza claro
-            '9': '#808080', // cinza escuro
-            '0': 'transparent' // transparente
-        };
 
-        document.addEventListener('keydown', function(e) {
-            if (colorMenuOpen && e.key in colorShortcuts) {
-                e.preventDefault();
-                const color = colorShortcuts[e.key];
-                selectColorButton(color);
-                localStorage.setItem('lastUsedColor', color);
-            }
-        });
 <html>
 <head>
     <meta charset="utf-8">
@@ -149,23 +128,24 @@
     <button id="close-menu" style="background:none;color:#ff4444;border:none;padding:8px;border-radius:50%;cursor:default;font-size:1.4em;width:32px;height:32px;display:flex;align-items:center;justify-content:center;line-height:1;">
           <span style="font-size:1.4em;">✕</span>
         </button>
-        <!-- Primeira coluna de cores -->
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <button class="color-btn" style="background:rgba(0,0,0,0.0);color:#888;width:28px;height:28px;border:1px dashed #888;border-radius:6px;cursor:default;font-size:0.7em;" data-color="transparent" title="Transparente">⚐</button>
-          <button class="color-btn" style="background:#ff69b4;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#ff69b4">🩷</button>
-          <button class="color-btn" style="background:#00ffff;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#00ffff">💙</button>
-          <button class="color-btn" style="background:#800080;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#800080">🟪</button>
-          <button class="color-btn" style="background:#008000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#008000">🟩</button>
-          <button class="color-btn" style="background:#808000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#808000">🟫</button>
-          <button class="color-btn" style="background:#800000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#800000">🟥</button>
-          <button class="color-btn" style="background:#008080;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#008080">🟦</button>
-          <button class="color-btn" style="background:#c0c0c0;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#c0c0c0">⬜️</button>
-          <button class="color-btn" style="background:#808080;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#808080">⬛️</button>
-          <button class="color-btn" style="background:#ffd700;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#ffd700">❤︎</button>
-          <button class="color-btn" style="background:#4b0082;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#4b0082">❤︎❤︎</button>
-          <button class="color-btn" style="background:#fff;color:#000;border:1px solid #ccc;width:28px;height:28px;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#fff">⬜️</button>
-          <button class="color-btn" style="background:#000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#000">⬛️</button>
-        </div>
+                <!-- Primeira coluna de cores -->
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <!-- Shortcut hints added via title and data-shortcut for discoverability -->
+                    <button class="color-btn" style="background:rgba(0,0,0,0.0);color:#888;width:28px;height:28px;border:1px dashed #888;border-radius:6px;cursor:default;font-size:0.7em;" data-color="transparent" data-shortcut="0" title="Transparente — Atalho: 0">⚐</button>
+                    <button class="color-btn" style="background:#ff69b4;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#ff69b4" data-shortcut="1" title="🩷 Rosa — Atalho: 1">🩷</button>
+                    <button class="color-btn" style="background:#00ffff;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#00ffff" data-shortcut="2" title="💙 Ciano — Atalho: 2">💙</button>
+                    <button class="color-btn" style="background:#800080;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#800080" data-shortcut="3" title="🟪 Roxo — Atalho: 3">🟪</button>
+                    <button class="color-btn" style="background:#008000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#008000" data-shortcut="4" title="🟩 Verde — Atalho: 4">🟩</button>
+                    <button class="color-btn" style="background:#808000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#808000" data-shortcut="5" title="🟫 Marrom — Atalho: 5">🟫</button>
+                    <button class="color-btn" style="background:#800000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#800000" data-shortcut="6" title="🟥 Vermelho — Atalho: 6">🟥</button>
+                    <button class="color-btn" style="background:#008080;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#008080" data-shortcut="7" title="🟦 Azul — Atalho: 7">🟦</button>
+                    <button class="color-btn" style="background:#c0c0c0;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#c0c0c0" data-shortcut="8" title="⬜️ Cinza claro — Atalho: 8">⬜️</button>
+                    <button class="color-btn" style="background:#808080;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#808080" data-shortcut="9" title="⬛️ Cinza escuro — Atalho: 9">⬛️</button>
+                    <button class="color-btn" style="background:#ffd700;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#ffd700" title="❤︎ Dourado — sem atalho">❤︎</button>
+                    <button class="color-btn" style="background:#4b0082;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#4b0082" title="❤︎❤︎ Índigo — sem atalho">❤︎❤︎</button>
+                    <button class="color-btn" style="background:#fff;color:#000;border:1px solid #ccc;width:28px;height:28px;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#fff" title="Branco — sem atalho">⬜️</button>
+                    <button class="color-btn" style="background:#000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;font-size:0.7em;" data-color="#000" title="Preto — sem atalho">⬛️</button>
+                </div>
         <!-- Custom color picker -->
         <div style="margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:6px;">
           <span style="font-size:0.8em;">Custom:</span>
@@ -179,6 +159,19 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // Color shortcuts: 1=pink, 2=ciano, ... 9=last, 0=transparent
+        const colorShortcuts = {
+            '1': '#ff69b4', // pink
+            '2': '#00ffff', // ciano
+            '3': '#800080', // roxo
+            '4': '#008000', // verde
+            '5': '#808000', // marrom
+            '6': '#800000', // vermelho
+            '7': '#008080', // azul
+            '8': '#c0c0c0', // cinza claro
+            '9': '#808080', // cinza escuro
+            '0': 'transparent' // transparente
+        };
     // Inicializa WebSocket global (deve ser antes de qualquer uso de ws)
     // Detecta automaticamente se é local ou produção
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -953,11 +946,7 @@
                 }
             }
         });
-        document.addEventListener('keyup', function(e) {
-            if (e.code === 'Space') {
-                spaceSelecting = false;
-            }
-        });
+    // Removed duplicate keyup listener (handled once above)
         // Função para mostrar box de info do pixel
         function showPixelInfoBox(info) {
             const box = document.getElementById('pixel-info-box');
