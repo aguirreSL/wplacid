@@ -22,7 +22,7 @@
         <button id="close-pixel-info" style="position:absolute;top:8px;right:8px;background:none;border:none;color:#ff4444;font-size:1.2em;cursor:default;width:20px;height:20px;display:flex;align-items:center;justify-content:center;">×</button>
     </div>
     <div id="ws-status" style="position:fixed;right:16px;bottom:32px;z-index:1000;background:none;padding:0 6px;border-radius:6px;font-size:0.85em;color:green;pointer-events:none;box-shadow:none;">WebSocket status</div>
-    <div id="erase-indicator" style="display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1300;background:#ffd700;color:#333;padding:8px 22px;border-radius:18px;box-shadow:0 2px 12px rgba(33,118,255,0.10);font-size:1.1em;font-weight:bold;letter-spacing:1px;">🧽 BORRACHA ATIVA</div>
+    <div id="erase-indicator" style="display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1300;background:#ffd700;color:#333;padding:8px 22px;border-radius:18px;box-shadow:0 2px 12px rgba(33,118,255,0.10);font-size:1.1em;font-weight:bold;letter-spacing:1px;">␡ Borracha Ativa</div>
     <style>
         @keyframes spin {
             0% { transform: rotate(0deg); }
@@ -114,7 +114,7 @@
         <div style="font-size:0.9em;line-height:1.6;">
             <strong>C</strong> - Abrir/fechar menu de cores<br>
             <strong>S</strong> - Salvar pintura selecionada<br>
-            <strong>E</strong> - Ativar/desativar borracha<br>
+            <strong>B</strong> - Ativar/desativar borracha<br>
             <strong>Espaço</strong> - Seleção múltipla<br>
             <strong>ESC</strong> - Cancelar seleção<br>
             <strong>Clique</strong> - Info do pixel (menu fechado)
@@ -160,13 +160,21 @@
                                         <!-- <button class="color-btn" style="background:#B565D9;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#B565D9" title="Violeta"></button> -->
                                         <button class="color-btn" style="background:#603913;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#603913" data-shortcut="8" title="Marrom-escuro — Atalho: 8"></button>
                                         <!-- <button class="color-btn" style="background:#A67C00;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#A67C00" title="Marrom-claro/dourado"></button> -->
-                                        <button class="color-btn" style="background-image:repeating-linear-gradient(45deg, #e6e6e6 0, #e6e6e6 6px, #ffffff 6px, #ffffff 12px);background-size:16px 16px;color:#666;width:28px;height:28px;border:1px dashed #bbb;border-radius:6px;cursor:default;font-size:0.7em;" data-color="transparent" data-shortcut="0" title="Transparente — Atalho: 0">0</button>
+                                        <button class="color-btn" style="background-image:repeating-linear-gradient(45deg, #e6e6e6 0, #e6e6e6 6px, #ffffff 6px, #ffffff 12px);background-size:16px 16px;color:#666;width:28px;height:28px;border:1px dashed #bbb;border-radius:6px;cursor:default;font-size:0.7em;" data-color="transparent" data-shortcut="t" title="Transparente (apaga pixel já pintado) — Atalho: t">t</button>
                                     </div>
                                 </div>
-                <!-- Custom color picker -->
+                <!-- Custom color picker + Eraser button -->
                         <div style="margin-top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;">
                     <span style="font-size:0.8em;">Custom:</span>
-                    <input type="color" id="custom-color" value="#ff69b4" style="width:28px;height:28px;border:none;border-radius:6px;cursor:default;">
+                    <div style="display:flex;gap:6px;align-items:center;">
+                        <input type="color" id="custom-color" value="#ff69b4" style="width:28px;height:28px;border:none;border-radius:6px;cursor:default;">
+                        <button id="erase-btn" title="Ativar/desativar borracha (B)" style="width:28px;height:28px;border:1px solid #ddd;border-radius:6px;background:#f5f5f5;color:#333;display:flex;align-items:center;justify-content:center;cursor:default;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eraser-icon lucide-eraser" aria-hidden="true" focusable="false">
+                                <path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"></path>
+                                <path d="m5.082 11.09 8.828 8.828"></path>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
       </div>
     </div>
@@ -187,7 +195,7 @@
             '7': '#9B51E0', // Roxo-médio
             '8': '#603913', // Marrom-escuro
             '9': '#444444', // Cinza-escuro
-            '0': 'transparent' // Transparente (cancel)
+            '0': 'transparent' // Transparente (apagar pixel já pintado)
         };
     // Inicializa WebSocket global (deve ser antes de qualquer uso de ws)
     // Detecta automaticamente se é local ou produção
@@ -492,6 +500,13 @@
                 selectColorButton(color);
                 // Salva a cor selecionada no localStorage
                 localStorage.setItem('lastUsedColor', color);
+                // Leaving color selection should disable erase mode if active
+                if (eraseMode) {
+                    eraseMode = false;
+                    const eb = document.getElementById('erase-btn');
+                    if (eb) eb.style.outline = '';
+                    updateSquareVisibility();
+                }
             };
         });
         // Restore custom color input behavior
@@ -502,7 +517,21 @@
                 selectedColor = this.value;
                 document.querySelectorAll('.color-btn').forEach(b => b.style.outline = 'none');
                 // don't persist custom into lastUsed automatically; user can click palette to persist
+                if (eraseMode) {
+                    eraseMode = false;
+                    const eb = document.getElementById('erase-btn');
+                    if (eb) eb.style.outline = '';
+                    updateSquareVisibility();
+                }
             };
+            const eraseBtn = document.getElementById('erase-btn');
+            if (eraseBtn) {
+                eraseBtn.addEventListener('click', () => {
+                    eraseMode = !eraseMode;
+                    eraseBtn.style.outline = eraseMode ? '2px solid #2176ff' : '';
+                    updateSquareVisibility();
+                });
+            }
         })();
 
         function getSelectedColor() {
@@ -550,7 +579,7 @@
                 hoverSquare.addTo(map);
             }
         });
-        map.on('mouseup', function(e) {
+    map.on('mouseup', function(e) {
             mouseDownOnMap = false;
             if (isDraggingMap) {
                 isDraggingMap = false;
@@ -569,12 +598,59 @@
                 previewSquares = [];
                 selectedCells = [];
                 addPreviewCell(e.latlng, true);
-            } else if (colorMenuOpen && selectedColor) {
-                // Transparent (0) acts as cancel: remove from unsaved selection if present
-                if (selectedColor === 'transparent') {
-                    eraseCell(e.latlng); // removes preview + restores pixel bank count
-                } else {
-                    addPreviewCell(e.latlng, false);
+            } else if (colorMenuOpen) {
+                // Eraser mode cancels/deselects unsaved selections (antes era o transparente)
+                if (eraseMode) {
+                    eraseCell(e.latlng); // remove from selection and restore balance
+                    return;
+                }
+                if (selectedColor) {
+                    // Transparent (0) now performs a paid erase on already-painted pixels
+                    if (selectedColor === 'transparent') {
+                        const cell = snapToGrid(e.latlng);
+                        // If this cell is already in selection, convert it to transparent
+                        let idx = selectedCells.findIndex(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001);
+                        if (idx !== -1) {
+                            if (selectedCells[idx].color !== 'transparent') {
+                                selectedCells[idx].color = 'transparent';
+                                removePreviewSquare(cell.lat, cell.lng);
+                                const outline = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                                    color: '#ff4444',
+                                    weight: 2,
+                                    fillOpacity: 0,
+                                    opacity: 1,
+                                    dashArray: '4,2',
+                                    interactive: false
+                                });
+                                outline.addTo(map);
+                                previewSquares.push(outline);
+                            }
+                            return;
+                        }
+                        // Only add erase selection if pixel is currently painted
+                        if (isPixelPaintedAt(cell.lat, cell.lng)) {
+                            selectedCells.push({ lat: cell.lat, lng: cell.lng, color: 'transparent' });
+                            if (initialPixelCount !== null) {
+                                let saldo = initialPixelCount - selectedCells.length;
+                                if (saldo < 0) saldo = 0;
+                                document.getElementById('pixel-count').textContent = saldo;
+                            }
+                            const outline = L.rectangle(getSquareBounds(cell.lat, cell.lng, gridSizeMeters), {
+                                color: '#ff4444',
+                                weight: 2,
+                                fillOpacity: 0,
+                                opacity: 1,
+                                dashArray: '4,2',
+                                interactive: false
+                            });
+                            outline.addTo(map);
+                            previewSquares.push(outline);
+                        } else {
+                            showNotification('Este pixel ainda não está pintado.', 'warning');
+                        }
+                    } else {
+                        addPreviewCell(e.latlng, false);
+                    }
                 }
             }
         });
@@ -609,7 +685,7 @@
                 } else {
                     if (spaceSelecting) {
                         if (corAtual === 'transparent') {
-                            // Space with transparent should not add selection; likely used to cancel via direct click
+                            // Com transparente via espaço não adiciona; apagamos com clique pago
                             return;
                         }
                         selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
@@ -620,7 +696,7 @@
                         }
                     } else {
                         if (corAtual === 'transparent') {
-                            // No adding when transparent; cancel is triggered by mouseup path
+                            // Não adiciona quando transparente; clique faz apagar pago
                             return;
                         }
                         ws.send(JSON.stringify({ action: 'get_pixel_info', x: grid.x, y: grid.y }));
@@ -920,6 +996,21 @@
             });
         }
 
+        function isPixelPaintedAt(lat, lng) {
+            // Check in drawnSquares if there's a rectangle centered at this grid cell
+            const gridCoords = latLngToGrid(lat, lng);
+            const targetCenter = gridToLatLng(gridCoords.x, gridCoords.y);
+            for (const obj of drawnSquares) {
+                const bounds = obj.layer.getBounds();
+                const centerLat = (bounds.getNorth() + bounds.getSouth()) / 2;
+                const centerLng = (bounds.getEast() + bounds.getWest()) / 2;
+                const same = Math.abs(centerLat - targetCenter.lat) < PIXEL_SIZE_DEGREES / 4 &&
+                             Math.abs(centerLng - targetCenter.lng) < PIXEL_SIZE_DEGREES / 4;
+                if (same) return true;
+            }
+            return false;
+        }
+
         function getSquareBounds(lat, lng, sizeMeters) {
             // Primeiro, snap para o grid para garantir alinhamento perfeito
             const gridCoords = latLngToGrid(lat, lng);
@@ -970,7 +1061,7 @@
             if (newColor && newColor !== 'transparent') {
                         localStorage.setItem('lastUsedColor', newColor);
                     }
-            // Do not flip eraseMode here; transparent is used as cancel on click
+            // Não alterna eraseMode aqui; transparente agora apaga pixel já pintado
             updateSquareVisibility();
                     return; // stop further handling for this key
                 }
@@ -994,7 +1085,7 @@
                     // Seleciona pixel onde o mouse está quando espaço é pressionado
                     if (colorMenuOpen && selectedColor && lastMouseEvent) {
                         if (selectedColor === 'transparent') {
-                            // With transparent, don't add via space; user can click to cancel instead
+                            // Com transparente, não adiciona via espaço; clique faz apagar pago
                             return;
                         }
                         const cell = snapToGrid(lastMouseEvent.latlng);
@@ -1004,10 +1095,12 @@
                     }
                 }
             }
-            // Atalho E para modo erase (separate from transparent 0 behavior)
-            if (e.key === 'e' || e.key === 'E') {
+        // Atalho B para modo borracha (separado do transparente)
+        if (e.key === 'b' || e.key === 'B') {
                 if (colorMenuOpen) {
                     eraseMode = !eraseMode;
+            const eb = document.getElementById('erase-btn');
+            if (eb) eb.style.outline = eraseMode ? '2px solid #2176ff' : '';
                     updateSquareVisibility();
                 }
             }
