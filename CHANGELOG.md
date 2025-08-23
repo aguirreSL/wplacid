@@ -8,6 +8,12 @@
 - Corrigido `core/settings.py` para garantir `DEBUG` padrão como False quando `DJANGO_DEBUG` não estiver definido, evitando falhas no deploy.
 
 
+## 23/08/2025 - Atalhos e cor transparente
+- Atalhos numéricos (0–9) agora funcionam mesmo com o menu de cores aberto; 1–9 selecionam a cor e persistem como última usada.
+- A cor 0 (transparente) não atua mais como borracha. Ao clicar em um pixel já selecionado (e ainda não salvo), remove esse pixel da seleção e devolve ao banco do usuário.
+- Com 0 (transparente) selecionado, não adicionamos novos pixels via clique com espaço; o transparente serve apenas para cancelar seleções pendentes.
+- O modo borracha continua existindo e é controlado apenas pelo atalho “E” (exibe “BORRACHA ATIVA”). Transparente e borracha têm comportamentos distintos.
+
 ## 22/08/2025 - Otimização da Experiência do Usuário
 - **Sistema de Notificações**: Substituição de alertas intrusivos por notificações elegantes no canto superior direito.
 - **Timer Visual Melhorado**: Barra de progresso circular no timer de recarga, mostrando visualmente o tempo restante.
