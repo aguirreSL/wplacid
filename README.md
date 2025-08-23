@@ -51,66 +51,6 @@ O sistema WebSocket suporta as seguintes ações:
 4. **Pintura individual**: Envio de lat/lng/color para pintar pixel
 5. **Pintura múltipla**: Envio de array de pixels para pintura em lote
 
----
-
-## Instalação Local e Produção (Railway)
-1. **Clone o repositório:**
-```bash
-git clone https://github.com/aguirreSL/wplacid.git
-cd wplacid
-```
-
-2. **Crie e ative um ambiente virtual Python:**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-3. **Instale as dependências:**
-```bash
-pip install -r requirements.txt
-```
-
-4. **Configure o Redis:**
-	- Instale e inicie o Redis localmente (padrão: `redis://127.0.0.1:6379`)
-
-5. **Configure variáveis de ambiente:**
-	 - Crie um arquivo `.env` (opcional) e defina:
-		 - `DJANGO_SECRET_KEY=uma_senha_secreta`
-		 - `REDIS_URL=redis://127.0.0.1:6379`
-		 - `DATABASE_URL=postgresql://usuario:senha@host:porta/nome_db` (para produção, pegue do Railway Postgres)
-
-6. **Execute as migrações do Django:**
-```bash
-python manage.py migrate
-```
-
-7. **Inicie o servidor Daphne (ASGI):**
-```bash
-daphne -b 0.0.0.0 -p 8000 core.asgi:application
-```
-
-8. **Acesse o sistema:**
-Abra [http://localhost:8000](http://localhost:8000) no navegador.
-
-### Para desenvolvimento local:
-```bash
-# Terminal 1: Servidor principal
-daphne -b 0.0.0.0 -p 8000 core.asgi:application
-
-# Terminal 2: Recarga de pixels
-python manage.py pixel_recharge
-```
-
-### Para Railway:
-O sistema está configurado com o arquivo `start.sh` que roda ambos os processos:
-```bash
-./start.sh
-```
-Ou alternativamente:
-```bash
-python manage.py pixel_recharge & daphne -b 0.0.0.0 -p 8000 core.asgi:application
-```
 ## Edição e Sincronização de Saldo/Limite de Pixels pelo Admin
 
 O painel de administração permite editar o saldo de pixels e o limite máximo de pixels de qualquer usuário diretamente pela interface `/admin/users/`. Agora, ao editar pelo admin, os valores são sincronizados automaticamente com o Redis, garantindo que o saldo mostrado no mapa e no admin fiquem sempre iguais.
@@ -120,7 +60,6 @@ Como funciona:
 - O sistema atualiza o Redis com os novos valores, mantendo o frontend (mapa) sincronizado.
 - Se o usuário não existir no banco, a alteração é feita apenas no Redis.
  O admin e os usuários agora ficam persistentes no Postgres.
-
 
 ## Recarga Global de Pixels
 O sistema possui recarga automática global: todos os usuários recebem +1 pixel a cada 30 segundos, respeitando o limite máximo (`max_pixels`) de cada um. O timer é sincronizado globalmente, mostrando o tempo real até a próxima recarga.
@@ -138,15 +77,143 @@ Funcionamento:
 3. Pixels ficam invisíveis com zoom muito distante (11+ níveis do máximo)
 4. Novos pixels pintados aparecem em tempo real normalmente
 
-## Scripts Utilitários
+---
 
-### Arquivo start.sh
-Script de inicialização para produção que roda dois processos em paralelo:
+## Instalação Local. (Produção testado no Railway)
+
+1. **Clone o repositório:**
 ```bash
-#!/bin/bash
-# Recarga de pixels em background
-python manage.py pixel_recharge &
-# Servidor Django/Daphne
+git clone https://github.com/aguirreSL/wplacid.git
+cd wplacid
+```
+
+2. **Crie e ative um ambiente virtual Python:**
+- Mac/Linux:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+- Windows:
+```bash
+python -m venv .venv
+.venv/Scripts/activate
+```
+
+3. Crie um `.env.local` (exemplo mínimo)
+
+- macOS / Linux (bash / zsh):
+```bash
+cat > .env.local <<'EOF'
+DJANGO_DEBUG=1
+# DJANGO_SECRET_KEY=your-secret
+# REDIS_URL=redis://127.0.0.1:6379
+EOF
+```
+
+- PowerShell (Windows):
+```powershell
+@'
+DJANGO_DEBUG=1
+# DJANGO_SECRET_KEY=your-secret
+# REDIS_URL=redis://127.0.0.1:6379
+'@ > .env.local
+```
+
+- cmd.exe (Windows antigo, sem PowerShell):
+```cmd
+(
+  echo DJANGO_DEBUG=1
+  echo # DJANGO_SECRET_KEY=your-secret
+  echo # REDIS_URL=redis://127.0.0.1:6379
+) > .env.local
+```
+
+4. **Instale as dependências:**
+```bash
+pip install -r requirements.txt
+```
+
+5. **Configure o Redis:**
+	- Instale e inicie o Redis localmente (padrão: `redis://127.0.0.1:6379`)
+```bash
+docker run -d --name redis-local -p 6379:6379 redis:7
+```
+
+6. **Execute as migrações do Django:**
+```bash
+python manage.py migrate
+```
+
+7. **Inicie o servidor Daphne (ASGI):**
+- Inicie Daphne e background workers (Rode o arquivo de comando):
+```bash
+chmod +x ./start_local_daphne.sh
+./start_local_daphne.sh
+```
+8) Abra no navegador:
+```
+http://127.0.0.1:8000
+```
+
+Caso não funcione, tente em terminais separados:
+# Terminal 1: Servidor principal
+```bash
 daphne -b 0.0.0.0 -p 8000 core.asgi:application
 ```
+
+# Terminal 2: Recarga de pixels
+python manage.py pixel_recharge
+
+
+## Acesse o sistema:
+Abra [http://localhost:8000](http://localhost:8000) no navegador.
+
+Importante: o Railway usa `start.sh` para deploy — NÃO altere `start.sh`. 
+Tudo que fizermos para dev local deve ser separado e git-ignorável quando necessário.
+
+Arquivos que devemos manter no repositório (sempre):
+- `start.sh` (usado pelo Railway — NÃO mexer)
+- `core/` e `draw/` (código da aplicação)
+- `requirements.txt`, `manage.py`, `core/asgi.py` (infra)
+- `Makefile` e `start_local_daphne.sh` (conveniência para dev local)
+
+Arquivos opcionais/locais (não devem ser commitados):
+- `.env.local` (variáveis de ambiente locais: `DJANGO_DEBUG=1`, `DJANGO_SECRET_KEY`, `REDIS_URL` etc.). Mantenha sempre no `.gitignore`
+- `logs/` (logs locais).
+
+Por que isso não afeta o Railway deploy
+- `start.sh` continua sendo o script de deploy do Railway — não foi alterado.
+- `.env.local` e `logs/` são git-ignorados e não estarão no repositório remoto.
+- Os scripts locais (`start_local_daphne.sh`, `Makefile`) são utilitários que não mudam o comportamento de `start.sh` e podem ser usados apenas por desenvolvedores.
+
+Se quiser, eu posso adicionar também um pequeno `.env.example` (sem segredos) para facilitar quem clona; quer que eu adicione? 
+
+#### Alternativa rápida (Makefile)
+
+Use the provided Makefile for common tasks (requires `make`):
+
+```bash
+# Start local Redis (docker)
+make redis-up
+
+# Run Django development server (with DEBUG)
+make runserver
+
+# Run Daphne (ASGI) for WebSocket testing
+make daphne
+```
+
+### Para Railway:
+O sistema está configurado com o arquivo `start.sh` que roda ambos os processos:
+```bash
+./start.sh
+```
+Ou alternativamente:
+```bash
+python manage.py pixel_recharge & daphne -b 0.0.0.0 -p 8000 core.asgi:application
+```
+
+
+
+
 

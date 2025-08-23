@@ -21,8 +21,39 @@ import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'unsafe-default-key')
-DEBUG = False
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'wplacid.up.railway.app']
+
+# Default allowed hosts: include production host. We'll override when DEBUG for local dev.
+ALLOWED_HOSTS = ['wplacid.up.railway.app']
+
+# When debugging locally, prefer safe, local-only defaults to mirror Railway setup but
+# using local services (sqlite, local redis) so the app runs with minimal env.
+if DEBUG:
+    # Hosting
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+
+    # Allow CSRF from local dev server
+    CSRF_TRUSTED_ORIGINS += ['http://localhost:8000', 'http://127.0.0.1:8000']
+
+    # Use sqlite locally to avoid requiring a DATABASE_URL
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+
+    # Use the simpler staticfiles storage in development (no Whitenoise manifest issues)
+    STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
+
+    # Ensure Channels points to local Redis by default (overridable via REDIS_URL)
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")],
+            },
+        },
+    }
 
 # Application definition
 INSTALLED_APPS = [
@@ -84,9 +115,12 @@ CHANNEL_LAYERS = {
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 import dj_database_url
 
-DATABASES = {
-    'default': dj_database_url.config(default=os.environ.get('DATABASE_URL'))
-}
+# In production (DEBUG=False) configure database from DATABASE_URL (Railway/Postgres).
+# When DEBUG=True we already set a local sqlite DATABASES above and must not overwrite it.
+if not DEBUG:
+    DATABASES = {
+        'default': dj_database_url.config(default=os.environ.get('DATABASE_URL'))
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

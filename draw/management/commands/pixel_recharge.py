@@ -53,8 +53,8 @@ class Command(BaseCommand):
                             recharged_count += 1
                 
                 processing_time = time.time() - start_time
-                if recharged_count > 0:
-                    self.stdout.write(f"[PIXEL RECHARGE] {recharged_count} usuários receberam +1 pixel ({len(keys)} total) - Processado em {processing_time:.2f}s")
+                # if recharged_count > 0:
+                #     self.stdout.write(f"[PIXEL RECHARGE] {recharged_count} usuários receberam +1 pixel ({len(keys)} total) - Processado em {processing_time:.2f}s")
                 
             except Exception as e:
                 self.stdout.write(self.style.ERROR(f"[PIXEL RECHARGE] Erro: {e}"))
