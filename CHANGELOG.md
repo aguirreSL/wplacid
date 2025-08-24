@@ -1,5 +1,12 @@
 # Changelog WPlacid.xet
 
+## 24/08/2025 - Correção de alinhamento dos pixels e preenchimento sem falhas
+- **Alinhamento dos pixels:** Corrigido o cálculo de grid no frontend para usar arredondamento tipo Python (bankers rounding), garantindo que os pixels desenhados coincidam exatamente com o grid do backend em todas as latitudes e zooms.
+- **Preenchimento contínuo:** Removido o contorno (stroke) dos retângulos de pixel e ativado o renderizador Canvas do Leaflet, eliminando linhas finas e falhas entre pixels adjacentes.
+- **Deduplicação de células:** Ao carregar regiões, o frontend agora remove e substitui retângulos antigos para evitar sobreposição ou duplicidade causada por formatos mistos de chave (lat/lng e x/y).
+- **Tamanho consistente:** Todos os pixels agora usam o mesmo tamanho fixo em graus, igual ao backend, para garantir mosaico perfeito.
+- **Melhoria visual:** Pixels pintados aparecem perfeitamente alinhados e sem gaps, mesmo após zoom ou recarregamento de regiões.
+
 ## 23/08/2025 - Borracha (atalho B), Transparente (apagar pago) e ícone atualizado
 - Ícone da borracha atualizado para SVG do Lucide (licença permissiva) incorporado inline no botão do menu de cores.
 - Atalho da borracha alterado de "E" para "B"; estado do botão e do atalho ficam sincronizados (contorno azul quando ativo) e indicador “␡ Borracha Ativa”.
