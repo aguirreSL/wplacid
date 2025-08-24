@@ -934,11 +934,36 @@
                 const minVisibleZoom = maxZoom - ZOOM_FACTOR; // pixels only at high zoom
                 const size = gridSizeMeters;
                 
+                // Dedupe by grid cell to avoid duplicates from legacy (lat,lng) + new (x,y)
+                const seen = new Set();
+                // Remove any existing drawn squares that will be updated in this batch
+                const toKeep = [];
+                drawnSquares.forEach(obj => {
+                    const b = obj.layer.getBounds();
+                    const cLat = (b.getNorth() + b.getSouth()) / 2;
+                    const cLng = (b.getEast() + b.getWest()) / 2;
+                    const g = latLngToGrid(cLat, cLng);
+                    toKeep.push({ key: `${g.x}_${g.y}`, obj });
+                });
+                data.pixels.forEach(pixel => {
+                    const gx = (pixel.x !== undefined) ? pixel.x : latLngToGrid(pixel.lat, pixel.lng).x;
+                    const gy = (pixel.y !== undefined) ? pixel.y : latLngToGrid(pixel.lat, pixel.lng).y;
+                    seen.add(`${gx}_${gy}`);
+                });
+                // Filter out any existing squares that are being refreshed
+                drawnSquares = toKeep.filter(entry => !seen.has(entry.key)).map(entry => entry.obj);
+
+                // Now draw unique cells
+                const batchSeen = new Set();
                 data.pixels.forEach(pixel => {
                     // Converte coordenadas inteiras de volta para lat/lng, sempre snap para grid
                     const latLng = pixel.x !== undefined && pixel.y !== undefined ? 
                         gridToLatLng(pixel.x, pixel.y) : 
                         gridToLatLng(...Object.values(latLngToGrid(pixel.lat, pixel.lng)));
+                    const grid = latLngToGrid(latLng.lat, latLng.lng);
+                    const key = `${grid.x}_${grid.y}`;
+                    if (batchSeen.has(key)) return; // skip duplicates within payload
+                    batchSeen.add(key);
                     // Remove preview se existir para este pixel
                     removePreviewSquare(latLng.lat, latLng.lng);
                     let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
