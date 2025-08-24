@@ -301,21 +301,28 @@
         // Conversão: 1 grau ≈ 111km = 111000m
         // Delta por pixel = 20m / 111000m ≈ 0.00018 graus
         // Tamanho em graus para LAT (constante ~111km por grau)
-        const PIXEL_SIZE_DEGREES = gridSizeMeters / 111000; // legacy name, keep for compatibility
-        const PIXEL_LAT_DEG = gridSizeMeters / 111000;
-
-        function metersToLatDeg(m) { return m / 111000; }
-        function metersToLngDegAtLat(m, latDeg) {
-            const rad = (latDeg) * Math.PI / 180;
-            const cos = Math.cos(rad) || 1e-12; // evita div/0 perto dos polos
-            return m / (111000 * cos);
-        }
+    const PIXEL_SIZE_DEGREES = gridSizeMeters / 111000; // fixed degree grid size used both client and server
         
+        // Python-compatible bankers rounding (round half to even)
+        function roundHalfEven(n) {
+            const sign = n < 0 ? -1 : 1;
+            const abs = Math.abs(n);
+            const f = Math.floor(abs);
+            const diff = abs - f;
+            let r;
+            if (diff < 0.5) r = f;
+            else if (diff > 0.5) r = f + 1;
+            else r = (f % 2 === 0) ? f : f + 1; // exactly .5 => to even
+            const val = r * sign;
+            // Normalize -0 to +0 for stability
+            return Object.is(val, -0) ? 0 : val;
+        }
+
         // Converte lat/lng para coordenadas inteiras do grid com arredondamento consistente
         function latLngToGrid(lat, lng) {
-            // Usar Math.round para arredondamento mais estável
-            const gridX = Math.round(lng / PIXEL_SIZE_DEGREES);
-            const gridY = Math.round(lat / PIXEL_SIZE_DEGREES);
+            // Use Python-like round to match backend exactly
+            const gridX = roundHalfEven(lng / PIXEL_SIZE_DEGREES);
+            const gridY = roundHalfEven(lat / PIXEL_SIZE_DEGREES);
             return { x: gridX, y: gridY };
         }
         
@@ -922,8 +929,8 @@
                 }
                 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - ZOOM_FACTOR; // Much more restrictive - pixels only at high zoom
-                const size = 20;
+                const minVisibleZoom = maxZoom - ZOOM_FACTOR; // pixels only at high zoom
+                const size = gridSizeMeters;
                 
                 data.pixels.forEach(pixel => {
                     // Converte coordenadas inteiras de volta para lat/lng, sempre snap para grid
@@ -951,8 +958,8 @@
                 if (!data.color) return; // Só processa se tiver cor
 
                 const maxZoom = map.getMaxZoom();
-                const minVisibleZoom = maxZoom - ZOOM_FACTOR; // Much more restrictive - pixels only at high zoom
-                const size = 20;
+                const minVisibleZoom = maxZoom - ZOOM_FACTOR; // pixels only at high zoom
+                const size = gridSizeMeters;
 
                 // Snap old pixels to grid for perfect alignment
                 const latLng = data.x !== undefined && data.y !== undefined ?
@@ -1029,8 +1036,8 @@
         function removePixelAtPosition(lat, lng) {
             const gridCoords = latLngToGrid(lat, lng);
             const targetCenter = gridToLatLng(gridCoords.x, gridCoords.y);
-            const tolLat = metersToLatDeg(gridSizeMeters) / 4;
-            const tolLng = metersToLngDegAtLat(gridSizeMeters, targetCenter.lat) / 4;
+            const tolLat = PIXEL_SIZE_DEGREES / 4;
+            const tolLng = PIXEL_SIZE_DEGREES / 4;
             
             // Remove pixels existentes na mesma posição do grid
             drawnSquares = drawnSquares.filter(obj => {
@@ -1054,8 +1061,8 @@
             // Check in drawnSquares if there's a rectangle centered at this grid cell
             const gridCoords = latLngToGrid(lat, lng);
             const targetCenter = gridToLatLng(gridCoords.x, gridCoords.y);
-            const tolLat = metersToLatDeg(gridSizeMeters) / 4;
-            const tolLng = metersToLngDegAtLat(gridSizeMeters, targetCenter.lat) / 4;
+            const tolLat = PIXEL_SIZE_DEGREES / 4;
+            const tolLng = PIXEL_SIZE_DEGREES / 4;
             for (const obj of drawnSquares) {
                 const bounds = obj.layer.getBounds();
                 const centerLat = (bounds.getNorth() + bounds.getSouth()) / 2;
@@ -1067,17 +1074,14 @@
             return false;
         }
 
-        function getSquareBounds(lat, lng, sizeMeters) {
-            // Primeiro, snap para o grid para garantir alinhamento perfeito
+        function getSquareBounds(lat, lng, _ignored) {
+            // Snap to grid for perfect alignment and use fixed degree size to tile perfectly
             const gridCoords = latLngToGrid(lat, lng);
             const centerLatLng = gridToLatLng(gridCoords.x, gridCoords.y);
-            
-            // Usa meio tamanho considerando a diferença de escala longitudinal com a latitude
-            const halfLat = metersToLatDeg(sizeMeters) / 2;
-            const halfLng = metersToLngDegAtLat(sizeMeters, centerLatLng.lat) / 2;
+            const halfPixel = PIXEL_SIZE_DEGREES / 2;
             return [
-                [centerLatLng.lat - halfLat, centerLatLng.lng - halfLng],
-                [centerLatLng.lat + halfLat, centerLatLng.lng + halfLng]
+                [centerLatLng.lat - halfPixel, centerLatLng.lng - halfPixel],
+                [centerLatLng.lat + halfPixel, centerLatLng.lng + halfPixel]
             ];
         }
 
