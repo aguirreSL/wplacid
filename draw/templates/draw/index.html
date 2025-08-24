@@ -300,7 +300,16 @@
         // Cada pixel tem 20 metros de lado
         // Conversão: 1 grau ≈ 111km = 111000m
         // Delta por pixel = 20m / 111000m ≈ 0.00018 graus
-        const PIXEL_SIZE_DEGREES = gridSizeMeters / 111000;
+        // Tamanho em graus para LAT (constante ~111km por grau)
+        const PIXEL_SIZE_DEGREES = gridSizeMeters / 111000; // legacy name, keep for compatibility
+        const PIXEL_LAT_DEG = gridSizeMeters / 111000;
+
+        function metersToLatDeg(m) { return m / 111000; }
+        function metersToLngDegAtLat(m, latDeg) {
+            const rad = (latDeg) * Math.PI / 180;
+            const cos = Math.cos(rad) || 1e-12; // evita div/0 perto dos polos
+            return m / (111000 * cos);
+        }
         
         // Converte lat/lng para coordenadas inteiras do grid com arredondamento consistente
         function latLngToGrid(lat, lng) {
@@ -924,7 +933,7 @@
                     // Remove preview se existir para este pixel
                     removePreviewSquare(latLng.lat, latLng.lng);
                     let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
-                        color: pixel.color,
+                        color: pixel.color || '#000',
                         weight: 2,
                         fillOpacity: 0.9,
                         opacity: 1,
@@ -961,10 +970,10 @@
                 // Remove preview se existir para este pixel
                 removePreviewSquare(latLng.lat, latLng.lng);
                 let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
-                    color: data.color === 'transparent' ? '#ccc' : data.color,
+                    color: data.color || '#000',
                     weight: 2,
-                    fillOpacity: data.color === 'transparent' ? 0 : 0.9,
-                    opacity: data.color === 'transparent' ? 0 : 1,
+                    fillOpacity: 0.9,
+                    opacity: 1,
                     interactive: false
                 });
                 square.addTo(map);
@@ -1020,6 +1029,8 @@
         function removePixelAtPosition(lat, lng) {
             const gridCoords = latLngToGrid(lat, lng);
             const targetCenter = gridToLatLng(gridCoords.x, gridCoords.y);
+            const tolLat = metersToLatDeg(gridSizeMeters) / 4;
+            const tolLng = metersToLngDegAtLat(gridSizeMeters, targetCenter.lat) / 4;
             
             // Remove pixels existentes na mesma posição do grid
             drawnSquares = drawnSquares.filter(obj => {
@@ -1028,8 +1039,8 @@
                 const centerLng = (bounds.getEast() + bounds.getWest()) / 2;
                 
                 // Se é a mesma posição do grid, remove
-                const isSamePosition = Math.abs(centerLat - targetCenter.lat) < PIXEL_SIZE_DEGREES / 4 &&
-                                     Math.abs(centerLng - targetCenter.lng) < PIXEL_SIZE_DEGREES / 4;
+                const isSamePosition = Math.abs(centerLat - targetCenter.lat) < tolLat &&
+                                     Math.abs(centerLng - targetCenter.lng) < tolLng;
                 
                 if (isSamePosition) {
                     map.removeLayer(obj.layer);
@@ -1043,12 +1054,14 @@
             // Check in drawnSquares if there's a rectangle centered at this grid cell
             const gridCoords = latLngToGrid(lat, lng);
             const targetCenter = gridToLatLng(gridCoords.x, gridCoords.y);
+            const tolLat = metersToLatDeg(gridSizeMeters) / 4;
+            const tolLng = metersToLngDegAtLat(gridSizeMeters, targetCenter.lat) / 4;
             for (const obj of drawnSquares) {
                 const bounds = obj.layer.getBounds();
                 const centerLat = (bounds.getNorth() + bounds.getSouth()) / 2;
                 const centerLng = (bounds.getEast() + bounds.getWest()) / 2;
-                const same = Math.abs(centerLat - targetCenter.lat) < PIXEL_SIZE_DEGREES / 4 &&
-                             Math.abs(centerLng - targetCenter.lng) < PIXEL_SIZE_DEGREES / 4;
+                const same = Math.abs(centerLat - targetCenter.lat) < tolLat &&
+                             Math.abs(centerLng - targetCenter.lng) < tolLng;
                 if (same) return true;
             }
             return false;
@@ -1059,11 +1072,12 @@
             const gridCoords = latLngToGrid(lat, lng);
             const centerLatLng = gridToLatLng(gridCoords.x, gridCoords.y);
             
-            // Use half the pixel size for perfect grid alignment
-            const halfPixel = PIXEL_SIZE_DEGREES / 2;
+            // Usa meio tamanho considerando a diferença de escala longitudinal com a latitude
+            const halfLat = metersToLatDeg(sizeMeters) / 2;
+            const halfLng = metersToLngDegAtLat(sizeMeters, centerLatLng.lat) / 2;
             return [
-                [centerLatLng.lat - halfPixel, centerLatLng.lng - halfPixel],
-                [centerLatLng.lat + halfPixel, centerLatLng.lng + halfPixel]
+                [centerLatLng.lat - halfLat, centerLatLng.lng - halfLng],
+                [centerLatLng.lat + halfLat, centerLatLng.lng + halfLng]
             ];
         }
 
