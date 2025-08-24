@@ -1199,21 +1199,19 @@
 
         // ESC key clears selection
         document.addEventListener('keydown', function(e) {
-            // Numeric color shortcuts (work when color menu is open)
-        if (colorMenuOpen && !e.altKey && !e.metaKey && !e.ctrlKey) {
-                const k = e.key;
-                if (k && Object.prototype.hasOwnProperty.call(colorShortcuts, k)) {
-                    e.preventDefault();
-                    const newColor = colorShortcuts[k];
-                    selectColorButton(newColor);
+            // Numeric color shortcuts (always block browser zoom)
+        const k = e.key;
+        if (k && Object.prototype.hasOwnProperty.call(colorShortcuts, k) && !e.altKey && !e.metaKey && !e.ctrlKey) {
+                e.preventDefault();
+                const newColor = colorShortcuts[k];
+                selectColorButton(newColor);
             // Persist last used color (except transparent)
             if (newColor && newColor !== 'transparent') {
-                        localStorage.setItem('lastUsedColor', newColor);
-                    }
+                localStorage.setItem('lastUsedColor', newColor);
+            }
             // Não alterna eraseMode aqui; transparente agora apaga pixel já pintado
             updateSquareVisibility();
-                    return; // stop further handling for this key
-                }
+                return; // stop further handling for this key
             }
             // Atalho S para salvar pintura
             if ((e.key === 's' || e.key === 'S') && colorMenuOpen && document.getElementById('confirm-btn').style.display !== 'none') {
