@@ -950,8 +950,16 @@
                     const gy = (pixel.y !== undefined) ? pixel.y : latLngToGrid(pixel.lat, pixel.lng).y;
                     seen.add(`${gx}_${gy}`);
                 });
-                // Filter out any existing squares that are being refreshed
-                drawnSquares = toKeep.filter(entry => !seen.has(entry.key)).map(entry => entry.obj);
+                // Remove any existing squares that are being refreshed
+                const nextDrawn = [];
+                toKeep.forEach(entry => {
+                    if (seen.has(entry.key)) {
+                        try { map.removeLayer(entry.obj.layer); } catch(_) {}
+                    } else {
+                        nextDrawn.push(entry.obj);
+                    }
+                });
+                drawnSquares = nextDrawn;
 
                 // Now draw unique cells
                 const batchSeen = new Set();
