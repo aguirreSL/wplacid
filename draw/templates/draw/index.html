@@ -844,8 +844,9 @@
                 const latLng = gridToLatLng(cell.x, cell.y);
                 let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, gridSizeMeters), {
                     color: cell.color,
-                    weight: 2,
-                    fillOpacity: 0.9,
+                    weight: 0,
+                    stroke: false,
+                    fillOpacity: 1,
                     opacity: 1,
                     interactive: false
                 });
@@ -941,8 +942,9 @@
                     removePreviewSquare(latLng.lat, latLng.lng);
                     let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
                         color: pixel.color || '#000',
-                        weight: 2,
-                        fillOpacity: 0.9,
+                        weight: 0,
+                        stroke: false,
+                        fillOpacity: 1,
                         opacity: 1,
                         interactive: false
                     });
@@ -978,8 +980,9 @@
                 removePreviewSquare(latLng.lat, latLng.lng);
                 let square = L.rectangle(getSquareBounds(latLng.lat, latLng.lng, size), {
                     color: data.color || '#000',
-                    weight: 2,
-                    fillOpacity: 0.9,
+                    weight: 0,
+                    stroke: false,
+                    fillOpacity: 1,
                     opacity: 1,
                     interactive: false
                 });
