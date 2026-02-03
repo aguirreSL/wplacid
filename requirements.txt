@@ -1,4 +1,4 @@
-Django==5.2.8
+Django==5.2.11
 pytz
 Pillow>=10.0.0
 redis>=5.0.0
