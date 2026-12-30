@@ -122,8 +122,16 @@
             <strong>C</strong> - Abrir/fechar menu de cores<br>
             <strong>S</strong> - Salvar pintura selecionada<br>
             <strong>B</strong> - Ativar/desativar borracha<br>
-            <strong>Espaço</strong> - Seleção múltipla<br>
-            <strong>ESC</strong> - Cancelar seleção<br>
+            <strong>0 a 9</strong> - Cores (configure no botão ⌨)<br>
+            <strong>T</strong> - Transparente (apaga pixel pintado)<br>
+            <strong>P</strong> - Pincel<br>
+            <strong>L</strong> - Linha<br>
+            <strong>R</strong> / <strong>F</strong> - Retângulo / retângulo cheio<br>
+            <strong>O</strong> - Círculo ou elipse<br>
+            <strong>G</strong> - Balde<br>
+            <strong>I</strong> - Conta-gotas<br>
+            <strong>Espaço</strong> - Seleção múltipla (pincel)<br>
+            <strong>ESC</strong> - Cancelar forma ou seleção<br>
             <strong>Clique</strong> - Info do pixel (menu fechado)
         </div>
     </div>
@@ -133,46 +141,14 @@
                 <div id="color-menu" style="display:none;position:fixed;left:20px;bottom:130px;z-index:1001;background:rgba(255,255,255,0.98);padding:8px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.12);max-height:80vh;overflow-y:auto;">
                     <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:auto;">
                         <button id="close-menu" style="align-self:flex-end;background:none;color:#ff4444;border:none;padding:4px;border-radius:50%;cursor:default;font-size:1em;width:24px;height:24px;display:flex;align-items:center;justify-content:center;line-height:1;" title="Fechar">✕</button>
-                        <div style="display:flex;gap:8px;align-items:flex-start;">
-                                    <!-- Duas colunas verticais de ícones de cor (sem labels) -->
-                                      <div style="display:flex;flex-direction:column;gap:6px;">
-                                        <button class="color-btn" style="background:#000000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#000000" data-shortcut="1" title="Preto — Atalho: 9">9</button>
-                                        <button class="color-btn" style="background:#444444;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#444444" title="Cinza-escuro"></button>
-                                        <button class="color-btn" style="background:#777777;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#777777" title="Cinza-médio — Atalho: 0">0</button>
-                                        <button class="color-btn" style="background:#CCCCCC;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#CCCCCC" title="Cinza-claro"></button>
-                                        <button class="color-btn" style="background:#FFFFFF;color:#000;width:28px;height:28px;border:1px solid #ddd;border-radius:6px;cursor:default;" data-color="#FFFFFF" title="Branco"></button>
-                                        <button class="color-btn" style="background:#600020;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#600020" title="Vinho"></button>
-                                        <button class="color-btn" style="background:#FF0000;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#FF0000" data-shortcut="5" title="Vermelho — Atalho: 5">5</button>
-                                        <button class="color-btn" style="background:#FF69B4;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#FF69B4" data-shortcut="1" title="Pink — Atalho: 1">1</button>
-                                        <button class="color-btn" style="background:#F4A6B3;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#F4A6B3" title="Rosa-claro"></button>
-                                        <button class="color-btn" style="background:#FF6A00;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#FF6A00" data-shortcut="3" title="Laranja — Atalho: 3">3</button>
-                                        <button class="color-btn" style="background:#FF9900;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#FF9900" title="Laranja-escuro"></button>
-                                        <button class="color-btn" style="background:#FFD700;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#FFD700" data-shortcut="4" title="Amarelo — Atalho: 4">4</button>
-                                        <button class="color-btn" style="background:#FFF7A1;color:#000;width:28px;height:28px;border:1px solid #eee;border-radius:6px;cursor:default;" data-color="#FFF7A1" title="Amarelo-claro"></button>
-                                        <button class="color-btn" style="background:#F4B183;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#F4B183" title="Pêssego"></button>
-                                    </div>
-                                      <div style="display:flex;flex-direction:column;gap:6px;">
-                                        <button class="color-btn" style="background:#007A5C;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#007A5C" title="Verde-escuro"></button>
-                                        <button class="color-btn" style="background:#00B050;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#00B050" title="Verde-médio"></button>
-                                        <button class="color-btn" style="background:#92D050;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#92D050" title="Verde-limão"></button>
-                                        <button class="color-btn" style="background:#00E5A0;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#00E5A0" title="Verde-água"></button>
-                                        <button class="color-btn" style="background:#00B5C6;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#00B5C6" title="Verde-turquesa"></button>
-                                        <button class="color-btn" style="background:#2F5597;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#2F5597" title="Azul-marinho"></button>
-                                        <button class="color-btn" style="background:#4A90E2;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#4A90E2" data-shortcut="6" title="Azul-médio — Atalho: 6">6</button>
-                                        <button class="color-btn" style="background:#00FFFF;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#00FFFF" title="Ciano — Atalho: 2">2</button>
-                                        <button class="color-btn" style="background:#8FA8E0;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#8FA8E0" title="Azul-celeste"></button>
-                                        <button class="color-btn" style="background:#7030A0;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#7030A0" title="Roxo-escuro — Atalho: 8">8</button>
-                                        <button class="color-btn" style="background:#9B51E0;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#9B51E0" data-shortcut="7" title="Roxo-médio — Atalho: 7">7</button>
-                                        <button class="color-btn" style="background:#C58CFF;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#C58CFF" title="Lilás — Atalho: 0">0</button>
-                                        <!-- <button class="color-btn" style="background:#B565D9;color:#000;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#B565D9" title="Violeta"></button> -->
-                                        <button class="color-btn" style="background:#603913;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#603913" data-shortcut="9" title="Marrom-escuro — Atalho: 9"></button>
-                                        <!-- <button class="color-btn" style="background:#A67C00;color:#fff;width:28px;height:28px;border:none;border-radius:6px;cursor:default;" data-color="#A67C00" title="Marrom-claro/dourado"></button> -->
-                                        <button class="color-btn" style="background-image:repeating-linear-gradient(45deg, #e6e6e6 0, #e6e6e6 6px, #ffffff 6px, #ffffff 12px);background-size:16px 16px;color:#666;width:28px;height:28px;border:1px dashed #bbb;border-radius:6px;cursor:default;font-size:0.7em;" data-color="transparent" data-shortcut="t" title="Transparente (apaga pixel já pintado) — Atalho: t">t</button>
-                                    </div>
-                                </div>
+                        <!-- Ferramentas de desenho (botões criados por JS) -->
+                        <div id="tool-bar" style="display:flex;flex-wrap:wrap;gap:4px;max-width:220px;"></div>
+                        <div id="tool-hint" style="font-size:0.72em;color:#555;max-width:220px;line-height:1.3;min-height:2.6em;"></div>
+                        <!-- Paleta de cores (botões criados por JS a partir de PALETTE) -->
+                        <div id="palette-grid" style="display:grid;grid-template-columns:repeat(8,24px);gap:4px;"></div>
                 <!-- Custom color picker + Eraser button -->
                         <div style="margin-top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;">
-                    <span style="font-size:0.8em;">Custom:</span>
+                    <span style="font-size:0.8em;">Cor livre, borracha e atalhos:</span>
                     <div style="display:flex;gap:6px;align-items:center;">
                         <input type="color" id="custom-color" value="#ff69b4" style="width:28px;height:28px;border:none;border-radius:6px;cursor:default;">
                         <button id="erase-btn" title="Ativar/desativar borracha (B)" style="width:28px;height:28px;border:1px solid #ddd;border-radius:6px;background:#f5f5f5;color:#333;display:flex;align-items:center;justify-content:center;cursor:default;">
@@ -181,6 +157,11 @@
                                 <path d="m5.082 11.09 8.828 8.828"></path>
                             </svg>
                         </button>
+                        <button id="shortcut-btn" title="Definir atalhos 0 a 9 das cores" style="width:28px;height:28px;border:1px solid #ddd;border-radius:6px;background:#f5f5f5;color:#333;display:flex;align-items:center;justify-content:center;cursor:default;font-size:0.95em;">⌨</button>
+                    </div>
+                    <div id="shortcut-hint" style="display:none;font-size:0.72em;color:#2176ff;max-width:220px;line-height:1.3;">
+                        Clique numa cor e aperte um número de 0 a 9 para definir o atalho.
+                        <a href="#" id="shortcut-reset" style="color:#888;">Restaurar padrão</a>
                     </div>
                 </div>
       </div>
@@ -267,10 +248,9 @@
     }).setView([-23.5505, -46.6333], 10);  // São Paulo, Brazil
 
         // Tiles mais leves e smooth
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '© OpenStreetMap © CartoDB',
-            subdomains: 'abcd',
+            attribution: '© OpenStreetMap contributors',
             opacity: 1
         }).addTo(map);
 
@@ -382,6 +362,451 @@
         }
 
         let eraseMode = false;
+        // ===== Paleta, atalhos configuráveis e ferramentas de desenho =====
+        const PALETTE = [
+            ['Cinza',    ['#000000', '#222222', '#444444', '#777777', '#999999', '#CCCCCC', '#E6E6E6', '#FFFFFF']],
+            ['Vermelho', ['#600020', '#8B0000', '#C00000', '#FF0000', '#FF4D4D', '#FF8080', '#F4A6B3', '#FFD6DC']],
+            ['Rosa',     ['#7A0046', '#C2185B', '#E91E63', '#FF1E6E', '#FF69B4', '#FF9ACD', '#FFC0DD', '#FFE4F0']],
+            ['Laranja',  ['#7A3300', '#B34700', '#FF6A00', '#FF9900', '#FFB347', '#F4B183', '#FFD1A3', '#FFE8D1']],
+            ['Amarelo',  ['#7A6A00', '#A67C00', '#D4A800', '#FFD700', '#FFEB3B', '#FFF176', '#FFF7A1', '#FFFBD6']],
+            ['Verde',    ['#0B3D0B', '#007A5C', '#1E7B1E', '#00B050', '#4CD964', '#92D050', '#B7E28A', '#DDF2C4']],
+            ['Turquesa', ['#004D4D', '#00796B', '#009688', '#00B5C6', '#00E5A0', '#00FFFF', '#7FE5E0', '#C8F7F0']],
+            ['Azul',     ['#0B1F4D', '#1A237E', '#2F5597', '#1565C0', '#4A90E2', '#5BC0FF', '#8FA8E0', '#CFE2FF']],
+            ['Roxo',     ['#2E0854', '#4A148C', '#7030A0', '#9B51E0', '#B565D9', '#C58CFF', '#DDB8FF', '#F0E0FF']],
+            ['Marrom',   ['#3B1F0B', '#603913', '#8B5A2B', '#A9744F', '#C68642', '#E0AC69', '#F1C27D', '#FFDBAC']]
+        ];
+        const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+        // Atalhos 0 a 9: o padrão vem de colorShortcuts e o usuário pode trocar (fica no navegador)
+        const DEFAULT_SHORTCUTS = Object.assign({}, colorShortcuts);
+        (function loadSavedShortcuts() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('colorShortcuts') || 'null');
+                if (!saved) return;
+                '0123456789'.split('').forEach(d => {
+                    if (typeof saved[d] === 'string' && HEX_RE.test(saved[d])) colorShortcuts[d] = saved[d];
+                    else if (saved[d] === null) delete colorShortcuts[d];
+                });
+            } catch (_) { /* valor inválido no navegador: usa o padrão */ }
+        })();
+        function saveShortcuts() {
+            const out = {};
+            '0123456789'.split('').forEach(d => { out[d] = colorShortcuts[d] || null; });
+            localStorage.setItem('colorShortcuts', JSON.stringify(out));
+        }
+
+        function textColorFor(hex) {
+            const n = parseInt(hex.slice(1), 16);
+            const lum = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+            return lum > 150 ? '#000' : '#fff';
+        }
+
+        (function buildPalette() {
+            const grid = document.getElementById('palette-grid');
+            const base = 'width:24px;height:24px;padding:0;border-radius:5px;cursor:default;font-size:0.75em;font-weight:bold;';
+            PALETTE.forEach(([name, colors]) => colors.forEach(hex => {
+                const b = document.createElement('button');
+                b.className = 'color-btn';
+                b.setAttribute('data-color', hex);
+                b.setAttribute('data-name', name);
+                b.style.cssText = `${base}background:${hex};color:${textColorFor(hex)};border:1px solid rgba(0,0,0,0.15);`;
+                grid.appendChild(b);
+            }));
+            const t = document.createElement('button');
+            t.className = 'color-btn';
+            t.setAttribute('data-color', 'transparent');
+            t.style.cssText = `${base}background-image:repeating-linear-gradient(45deg,#e6e6e6 0,#e6e6e6 6px,#ffffff 6px,#ffffff 12px);background-size:16px 16px;color:#666;border:1px dashed #bbb;`;
+            grid.appendChild(t);
+        })();
+
+        function refreshShortcutLabels() {
+            const byColor = {};
+            Object.keys(colorShortcuts).forEach(k => {
+                const c = String(colorShortcuts[k]).toLowerCase();
+                (byColor[c] = byColor[c] || []).push(k);
+            });
+            document.querySelectorAll('.color-btn').forEach(b => {
+                const c = b.getAttribute('data-color');
+                const keys = byColor[c.toLowerCase()] || [];
+                b.textContent = keys.join('');
+                const name = c === 'transparent' ? 'Transparente (apaga pixel já pintado)' : `${b.getAttribute('data-name')} ${c}`;
+                b.title = keys.length ? `${name} (atalho: ${keys.join(', ')})` : name;
+            });
+        }
+        refreshShortcutLabels();
+
+        let shortcutAssignMode = false;
+        function setShortcutAssignMode(on) {
+            shortcutAssignMode = on;
+            document.getElementById('shortcut-btn').style.outline = on ? '2px solid #2176ff' : '';
+            document.getElementById('shortcut-hint').style.display = on ? 'block' : 'none';
+        }
+        function assignShortcut(digit, color) {
+            // Cada cor fica com um único número
+            '0123456789'.split('').forEach(d => {
+                if (colorShortcuts[d] && colorShortcuts[d].toLowerCase() === color.toLowerCase()) delete colorShortcuts[d];
+            });
+            colorShortcuts[digit] = color;
+            saveShortcuts();
+            refreshShortcutLabels();
+            showNotification(`Atalho ${digit} definido para ${color}.`, 'success', 2000);
+        }
+        document.getElementById('shortcut-btn').addEventListener('click', () => setShortcutAssignMode(!shortcutAssignMode));
+        document.getElementById('shortcut-reset').addEventListener('click', (e) => {
+            e.preventDefault();
+            '0123456789'.split('').forEach(d => { delete colorShortcuts[d]; });
+            Object.assign(colorShortcuts, DEFAULT_SHORTCUTS);
+            localStorage.removeItem('colorShortcuts');
+            refreshShortcutLabels();
+            showNotification('Atalhos restaurados para o padrão.', 'info', 2000);
+        });
+
+        // ----- Ferramentas -----
+        const TOOLS = [
+            { id: 'pixel',    key: 'p', icon: '✏️', hint: 'Pincel (P): clique num pixel, ou segure Espaço e mova o mouse.' },
+            { id: 'line',     key: 'l', icon: '╱',  hint: 'Linha (L): clique no início e depois no fim.' },
+            { id: 'rect',     key: 'r', icon: '▭',  hint: 'Retângulo (R): clique em dois cantos opostos.' },
+            { id: 'rectfill', key: 'f', icon: '■',  hint: 'Retângulo cheio (F): clique em dois cantos opostos.' },
+            { id: 'ellipse',  key: 'o', icon: '◯',  hint: 'Círculo ou elipse (O): clique em dois cantos opostos.' },
+            { id: 'fill',     key: 'g', icon: '🪣', hint: 'Balde (G): pinta o pixel clicado e todos os vizinhos da mesma cor ligados a ele pelos lados.' },
+            { id: 'picker',   key: 'i', icon: '💧', hint: 'Conta-gotas (I): clique num pixel pintado para copiar a cor.' }
+        ];
+        const SHAPE_TOOLS = ['line', 'rect', 'rectfill', 'ellipse'];
+        const MAX_SHAPE_CELLS = 5000; // teto de segurança para formas e balde
+        let currentTool = 'pixel';
+        let toolAnchor = null;        // primeiro clique de uma forma, em coordenadas do grid
+        let toolGhostKey = null;
+        const toolGhostLayer = L.layerGroup().addTo(map);
+
+        function clearToolGhost() {
+            toolGhostLayer.clearLayers();
+            toolGhostKey = null;
+        }
+        function cancelToolAnchor() {
+            toolAnchor = null;
+            clearToolGhost();
+        }
+        function setTool(id) {
+            currentTool = id;
+            cancelToolAnchor();
+            if (eraseMode) {
+                eraseMode = false;
+                const eb = document.getElementById('erase-btn');
+                if (eb) eb.style.outline = '';
+                updateSquareVisibility();
+            }
+            TOOLS.forEach(t => {
+                document.getElementById('tool-' + t.id).style.outline = t.id === id ? '2px solid #2176ff' : '';
+                if (t.id === id) document.getElementById('tool-hint').textContent = t.hint;
+            });
+        }
+        (function buildToolBar() {
+            const bar = document.getElementById('tool-bar');
+            TOOLS.forEach(t => {
+                const b = document.createElement('button');
+                b.id = 'tool-' + t.id;
+                b.className = 'tool-btn';
+                b.textContent = t.icon;
+                b.title = t.hint;
+                b.style.cssText = 'width:28px;height:28px;padding:0;border:1px solid #ddd;border-radius:6px;background:#f5f5f5;color:#333;cursor:default;font-size:0.95em;display:flex;align-items:center;justify-content:center;';
+                b.addEventListener('click', () => setTool(t.id));
+                bar.appendChild(b);
+            });
+            setTool('pixel');
+        })();
+
+        // Ao fechar o menu, abandona a forma em andamento e o modo de atalhos
+        ['paint-btn', 'close-menu'].forEach(id => {
+            document.getElementById(id).addEventListener('click', () => {
+                cancelToolAnchor();
+                setShortcutAssignMode(false);
+            });
+        });
+
+        // Este listener é registrado antes dos demais, então pode interceptar teclas
+        document.addEventListener('keydown', function(e) {
+            if (e.altKey || e.metaKey || e.ctrlKey) return;
+            if (shortcutAssignMode) {
+                if (/^[0-9]$/.test(e.key)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    if (!selectedColor || !HEX_RE.test(selectedColor)) {
+                        showNotification('Escolha uma cor antes de apertar o número.', 'warning');
+                        return;
+                    }
+                    assignShortcut(e.key, selectedColor);
+                } else if (e.key === 'Escape') {
+                    e.stopImmediatePropagation();
+                    setShortcutAssignMode(false);
+                }
+                return;
+            }
+            if (!colorMenuOpen) return;
+            if (e.key === 'Escape') {
+                // O primeiro Esc cancela só a forma em andamento; o segundo limpa a seleção
+                if (toolAnchor) {
+                    e.stopImmediatePropagation();
+                    cancelToolAnchor();
+                }
+                return;
+            }
+            const tool = TOOLS.find(t => t.key === String(e.key).toLowerCase());
+            if (tool) {
+                e.preventDefault();
+                setTool(tool.id);
+            }
+        });
+
+        function gridKey(g) { return `${g.x}_${g.y}`; }
+
+        // Cor de cada pixel pintado que está carregado na tela, por célula do grid
+        function paintedMap() {
+            const m = new Map();
+            drawnSquares.forEach(obj => {
+                const b = obj.layer.getBounds();
+                const g = latLngToGrid((b.getNorth() + b.getSouth()) / 2, (b.getEast() + b.getWest()) / 2);
+                const c = obj.layer.options.color;
+                if (!c || c === 'transparent') m.delete(gridKey(g));
+                else m.set(gridKey(g), c);
+            });
+            return m;
+        }
+        // Seleção pendente (ainda não salva), por célula do grid
+        function selectionMap() {
+            const m = new Map();
+            selectedCells.forEach(c => { m.set(gridKey(latLngToGrid(c.lat, c.lng)), c); });
+            return m;
+        }
+        function availablePixels() {
+            if (initialPixelCount === null) {
+                initialPixelCount = parseInt(document.getElementById('pixel-count').textContent) || 0;
+            }
+            return initialPixelCount;
+        }
+        function updateBalanceDisplay() {
+            if (initialPixelCount === null) return;
+            document.getElementById('pixel-count').textContent = Math.max(0, initialPixelCount - selectedCells.length);
+        }
+        function drawSelectionPreview(ll, color) {
+            const erase = color === 'transparent';
+            const sq = L.rectangle(getSquareBounds(ll.lat, ll.lng, gridSizeMeters), erase
+                ? { color: '#ff4444', weight: 2, fillOpacity: 0, opacity: 1, dashArray: '4,2', interactive: false }
+                : { color: color, weight: 2, fillOpacity: 0.7, opacity: 1, interactive: false });
+            sq.addTo(map);
+            previewSquares.push(sq);
+        }
+
+        // Acrescenta várias células à seleção pendente. Devolve quantas entraram.
+        function addCellsToSelection(cells, color) {
+            if (!color || !cells.length) return 0;
+            const painted = paintedMap();
+            const sel = selectionMap();
+            const budget = availablePixels();
+            const erase = color === 'transparent';
+            let added = 0, changed = 0, noBalance = 0;
+            cells.forEach(g => {
+                const key = gridKey(g);
+                const ll = gridToLatLng(g.x, g.y);
+                const inSel = sel.get(key);
+                const paintedColor = painted.get(key);
+                if (erase && !paintedColor) return;               // só apaga o que está pintado
+                if (inSel) {
+                    if (String(inSel.color).toLowerCase() === color.toLowerCase()) return;
+                    inSel.color = color;
+                    removePreviewSquare(ll.lat, ll.lng);
+                    drawSelectionPreview(ll, color);
+                    changed++;
+                    return;
+                }
+                if (!erase && paintedColor && paintedColor.toLowerCase() === color.toLowerCase()) return; // já está nessa cor
+                if (selectedCells.length >= budget) { noBalance++; return; }
+                const cell = { lat: ll.lat, lng: ll.lng, color: color };
+                selectedCells.push(cell);
+                sel.set(key, cell);
+                drawSelectionPreview(ll, color);
+                added++;
+            });
+            updateBalanceDisplay();
+            if (noBalance > 0) {
+                showNotification(`Saldo insuficiente: ${noBalance} pixel(s) ficaram de fora.`, 'warning');
+            } else if (added === 0 && changed === 0) {
+                showNotification(erase ? 'Nenhum pixel pintado para apagar nessa área.' : 'Esses pixels já estão nessa cor.', 'info', 2500);
+            }
+            return added;
+        }
+
+        function lineCells(a, b) {
+            const out = [];
+            let x = a.x, y = a.y;
+            const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+            const sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+            let err = dx - dy;
+            for (;;) {
+                out.push({ x, y });
+                if (x === b.x && y === b.y) break;
+                const e2 = 2 * err;
+                if (e2 > -dy) { err -= dy; x += sx; }
+                if (e2 < dx) { err += dx; y += sy; }
+            }
+            return out;
+        }
+        function shapeCells(tool, a, b) {
+            if (tool === 'line') return lineCells(a, b);
+            const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+            const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+            const seen = new Set();
+            const out = [];
+            const push = (x, y) => {
+                const k = `${x}_${y}`;
+                if (!seen.has(k)) { seen.add(k); out.push({ x, y }); }
+            };
+            if (tool === 'rectfill') {
+                for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) push(x, y);
+            } else if (tool === 'rect') {
+                for (let x = x0; x <= x1; x++) { push(x, y0); push(x, y1); }
+                for (let y = y0; y <= y1; y++) { push(x0, y); push(x1, y); }
+            } else if (tool === 'ellipse') {
+                const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+                const rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+                if (rx === 0 || ry === 0) return lineCells({ x: x0, y: y0 }, { x: x1, y: y1 });
+                // Varre colunas e linhas para o contorno não ficar com buracos
+                for (let x = x0; x <= x1; x++) {
+                    const d = ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
+                    push(x, Math.round(cy + d)); push(x, Math.round(cy - d));
+                }
+                for (let y = y0; y <= y1; y++) {
+                    const d = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
+                    push(Math.round(cx + d), y); push(Math.round(cx - d), y);
+                }
+            }
+            return out;
+        }
+        function shapeSize(tool, a, b) {
+            const w = Math.abs(b.x - a.x) + 1, h = Math.abs(b.y - a.y) + 1;
+            return tool === 'rectfill' ? w * h : 2 * (w + h);
+        }
+
+        // Mostra a forma que será criada se o usuário clicar agora
+        function updateToolGhost(latlng) {
+            if (!toolAnchor || !SHAPE_TOOLS.includes(currentTool)) return;
+            const g = latLngToGrid(latlng.lat, latlng.lng);
+            const key = gridKey(g);
+            if (key === toolGhostKey) return;
+            clearToolGhost();
+            toolGhostKey = key;
+            const erase = selectedColor === 'transparent';
+            const style = { color: erase ? '#ff4444' : selectedColor, weight: 1, opacity: 0.9, fillOpacity: erase ? 0.1 : 0.35, dashArray: '3,3', interactive: false };
+            const half = PIXEL_SIZE_DEGREES / 2;
+            if (currentTool === 'rectfill' || shapeSize(currentTool, toolAnchor, g) > 800) {
+                // Forma grande: um único retângulo no lugar de centenas de células
+                const p = gridToLatLng(Math.min(toolAnchor.x, g.x), Math.min(toolAnchor.y, g.y));
+                const q = gridToLatLng(Math.max(toolAnchor.x, g.x), Math.max(toolAnchor.y, g.y));
+                L.rectangle([[p.lat - half, p.lng - half], [q.lat + half, q.lng + half]], style).addTo(toolGhostLayer);
+                return;
+            }
+            shapeCells(currentTool, toolAnchor, g).forEach(c => {
+                const ll = gridToLatLng(c.x, c.y);
+                L.rectangle(getSquareBounds(ll.lat, ll.lng, gridSizeMeters), style).addTo(toolGhostLayer);
+            });
+        }
+
+        // Balde: preenche a região de mesma cor ligada pelos lados (4 vizinhos)
+        function floodFill(start, color) {
+            const painted = paintedMap();
+            const sel = selectionMap();
+            const effective = (key) => {
+                const s = sel.get(key);
+                const c = s ? s.color : painted.get(key);
+                return (!c || c === 'transparent') ? null : String(c).toLowerCase();
+            };
+            const target = effective(gridKey(start));
+            if (color === 'transparent' && target === null) {
+                showNotification('O balde com transparente só apaga pixels pintados.', 'info', 2500);
+                return;
+            }
+            if (color !== 'transparent' && target === color.toLowerCase()) {
+                showNotification('Essa área já está nessa cor.', 'info', 2500);
+                return;
+            }
+            const vb = map.getBounds();
+            const c1 = latLngToGrid(vb.getNorth(), vb.getWest());
+            const c2 = latLngToGrid(vb.getSouth(), vb.getEast());
+            const minX = Math.min(c1.x, c2.x), maxX = Math.max(c1.x, c2.x);
+            const minY = Math.min(c1.y, c2.y), maxY = Math.max(c1.y, c2.y);
+            const budget = Math.min(MAX_SHAPE_CELLS, Math.max(0, availablePixels() - selectedCells.length));
+            const visited = new Set();
+            const out = [];
+            const queue = [start];
+            let touchedEdge = false;
+            while (queue.length) {
+                const g = queue.pop();
+                if (g.x < minX || g.x > maxX || g.y < minY || g.y > maxY) { touchedEdge = true; continue; }
+                const key = gridKey(g);
+                if (visited.has(key)) continue;
+                visited.add(key);
+                if (effective(key) !== target) continue;
+                out.push(g);
+                if (out.length > budget) {
+                    showNotification(target === null
+                        ? `A área vazia é maior que o seu saldo (${budget} pixels). Feche o contorno antes de usar o balde.`
+                        : `A área tem mais pixels que o seu saldo (${budget}).`, 'warning', 5000);
+                    return;
+                }
+                queue.push({ x: g.x + 1, y: g.y }, { x: g.x - 1, y: g.y }, { x: g.x, y: g.y + 1 }, { x: g.x, y: g.y - 1 });
+            }
+            if (target === null && touchedEdge) {
+                showNotification('A área vazia sai da tela. Feche o contorno antes de usar o balde.', 'warning', 5000);
+                return;
+            }
+            addCellsToSelection(out, color);
+            if (touchedEdge) {
+                showNotification('O balde preencheu só a parte visível na tela.', 'info', 4000);
+            }
+        }
+
+        function pickColorAt(g) {
+            const key = gridKey(g);
+            const s = selectionMap().get(key);
+            const c = (s && s.color !== 'transparent') ? s.color : paintedMap().get(key);
+            if (!c) {
+                showNotification('Esse pixel não está pintado.', 'info', 2000);
+                return;
+            }
+            selectColorButton(c);
+            if (HEX_RE.test(c)) {
+                document.getElementById('custom-color').value = c.toLowerCase();
+                localStorage.setItem('lastUsedColor', c);
+            }
+            showNotification(`Cor ${c} selecionada.`, 'success', 2000);
+            setTool('pixel');
+        }
+
+        // Clique no mapa com uma ferramenta diferente do pincel
+        function handleToolClick(latlng) {
+            const g = latLngToGrid(latlng.lat, latlng.lng);
+            if (currentTool === 'picker') { pickColorAt(g); return; }
+            if (!selectedColor) return;
+            if (currentTool === 'fill') { floodFill(g, selectedColor); return; }
+            if (!SHAPE_TOOLS.includes(currentTool)) return;
+            if (!toolAnchor) {
+                toolAnchor = g;
+                const ll = gridToLatLng(g.x, g.y);
+                clearToolGhost();
+                L.rectangle(getSquareBounds(ll.lat, ll.lng, gridSizeMeters),
+                    { color: '#2176ff', weight: 2, fillOpacity: 0.2, dashArray: '3,3', interactive: false }).addTo(toolGhostLayer);
+                return;
+            }
+            if (shapeSize(currentTool, toolAnchor, g) > MAX_SHAPE_CELLS * 4 ||
+                (currentTool === 'rectfill' && shapeSize(currentTool, toolAnchor, g) > MAX_SHAPE_CELLS)) {
+                showNotification(`Forma grande demais (limite de ${MAX_SHAPE_CELLS} pixels).`, 'warning');
+                cancelToolAnchor();
+                return;
+            }
+            const cells = shapeCells(currentTool, toolAnchor, g);
+            cancelToolAnchor();
+            addCellsToSelection(cells, selectedColor);
+        }
+        // ===== fim das ferramentas =====
 
         // Carregamento dinâmico de pixels por região
         function loadPixelsForCurrentView() {
@@ -614,14 +1039,16 @@
             }
             const currentZoom = map.getZoom();
             if (currentZoom < maxZoom - ZOOM_FACTOR) return;
+            // Pré-visualização da forma em andamento (linha, retângulo, elipse)
+            if (colorMenuOpen && currentTool !== 'pixel' && !eraseMode) updateToolGhost(e.latlng);
             // Multiple selection with space bar
-            if (spaceSelecting && colorMenuOpen && eraseMode && selectedCells.length > 0) {
+            if (spaceSelecting && currentTool === 'pixel' && colorMenuOpen && eraseMode && selectedCells.length > 0) {
         // Deselect all selected cells under mouse
         eraseCell(e.latlng);
         return;
     }
     // Transparent: mark for erase (paint as transparent) with space bar
-    if (spaceSelecting && colorMenuOpen && selectedColor === 'transparent') {
+    if (spaceSelecting && currentTool === 'pixel' && colorMenuOpen && selectedColor === 'transparent') {
         const cell = snapToGrid(e.latlng);
         // Only add if not already selected for transparent
         let idx = selectedCells.findIndex(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001);
@@ -645,7 +1072,7 @@
         }
         return;
     }
-            if (spaceSelecting && colorMenuOpen && selectedColor) {
+            if (spaceSelecting && currentTool === 'pixel' && colorMenuOpen && selectedColor) {
                 addPreviewCell(e.latlng, false);
                 return;
             }
@@ -692,6 +1119,11 @@
                 // Eraser mode cancels/deselects unsaved selections (antes era o transparente)
                 if (eraseMode) {
                     eraseCell(e.latlng); // remove from selection and restore balance
+                    return;
+                }
+                // Ferramentas (linha, formas, balde, conta-gotas) tratam o clique
+                if (currentTool !== 'pixel') {
+                    handleToolClick(e.latlng);
                     return;
                 }
                 if (selectedColor) {
@@ -789,22 +1221,15 @@
                             // Não adiciona quando transparente; clique faz apagar pago
                             return;
                         }
-                        ws.send(JSON.stringify({ action: 'get_pixel_info', x: grid.x, y: grid.y }));
-                        ws.onmessage = function(e) {
-                            let data;
-                            try { data = JSON.parse(e.data); } catch (err) { return; }
-                            if (data.x === grid.x && data.y === grid.y) {
-                                if (data.color && data.color.toLowerCase() === corAtual.toLowerCase()) return;
-                                if (!selectedCells.some(p => Math.abs(p.lat-cell.lat)<0.0000001 && Math.abs(p.lng-cell.lng)<0.0000001)) {
-                                    selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
-                                    if (initialPixelCount !== null) {
-                                        let saldo = initialPixelCount - selectedCells.length;
-                                        if (saldo < 0) saldo = 0;
-                                        document.getElementById('pixel-count').textContent = saldo;
-                                    }
-                                }
-                            }
-                        };
+                        // Não gasta pixel se a célula já está pintada com a mesma cor
+                        const jaPintado = paintedMap().get(`${grid.x}_${grid.y}`);
+                        if (jaPintado && jaPintado.toLowerCase() === corAtual.toLowerCase()) return;
+                        selectedCells.push({lat: cell.lat, lng: cell.lng, color: corAtual});
+                        if (initialPixelCount !== null) {
+                            let saldo = initialPixelCount - selectedCells.length;
+                            if (saldo < 0) saldo = 0;
+                            document.getElementById('pixel-count').textContent = saldo;
+                        }
                     }
                 }
                 // Solid preview for selected pixel
@@ -1234,6 +1659,7 @@
                 e.preventDefault(); // Evita scroll da página
                 if (!spaceSelecting) {
                     spaceSelecting = true;
+                    if (currentTool !== 'pixel') return; // Espaço só vale para o pincel
                     // Eraser mode: desseleciona pixel sob mouse
                     if (colorMenuOpen && eraseMode && lastMouseEvent) {
                         eraseCell(lastMouseEvent.latlng);

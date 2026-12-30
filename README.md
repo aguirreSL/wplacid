@@ -87,16 +87,29 @@ O frontend conversa com o servidor em `/ws/draw/`, com mensagens JSON. As coorde
 
 A cor `transparent` apaga o pixel e também consome saldo. Cada pixel pintado é enviado a todos os clientes conectados. Os pixels só são carregados para a região visível e a partir de certo nível de zoom, o que evita trazer o grid inteiro.
 
-## Atalhos de teclado
+## Ferramentas de desenho e atalhos
+
+O menu de cores (tecla C) tem uma paleta de 80 cores, o seletor de cor livre e as ferramentas abaixo. Tudo o que as ferramentas desenham entra na seleção pendente e só é gravado ao salvar.
 
 | Tecla | Ação |
 |---|---|
-| C | Abre o menu de cores |
-| 0 a 9 | Seleciona uma cor (0 é o transparente) |
-| Espaço (segurar) | Seleção múltipla de pixels |
-| S | Salva a seleção, com o menu de cores aberto |
+| C | Abre e fecha o menu de cores |
+| 0 a 9 | Seleciona a cor ligada ao número |
+| T | Transparente, que apaga pixels já pintados e também consome saldo |
+| P | Pincel: clique num pixel, ou segure Espaço e mova o mouse |
+| L | Linha: clique no início e no fim |
+| R | Retângulo: clique em dois cantos opostos |
+| F | Retângulo cheio |
+| O | Círculo ou elipse |
+| G | Balde: pinta o pixel clicado e os vizinhos da mesma cor ligados a ele pelos lados |
+| I | Conta-gotas: copia a cor de um pixel |
 | B | Borracha, que remove pixels da seleção ainda não salva |
-| Esc | Cancela a seleção |
+| S | Salva a seleção |
+| Esc | Cancela a forma em andamento e, na segunda vez, a seleção |
+
+O balde só age na área visível e dentro do saldo. Em área vazia, ele exige um contorno fechado.
+
+Para trocar a cor de um número, clique no botão ⌨ do menu, escolha a cor e aperte o número. A escolha fica salva no navegador, e o link "Restaurar padrão" desfaz.
 
 ## Administração
 

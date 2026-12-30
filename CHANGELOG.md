@@ -1,5 +1,14 @@
 # Changelog WPlacid.xet
 
+## 30/12/2026 - Ferramentas de desenho, paleta maior e atalhos configuráveis
+- Ferramentas novas no menu de cores: linha (L), retângulo (R), retângulo cheio (F), círculo ou elipse (O), balde (G) e conta-gotas (I), além do pincel (P). As formas usam dois cliques e mostram uma pré-visualização.
+- Balde: preenche o pixel clicado e os vizinhos da mesma cor ligados pelos lados, limitado à área visível e ao saldo. Em área vazia, exige contorno fechado.
+- Paleta ampliada de 27 para 80 cores, gerada a partir da lista `PALETTE` em `index.html`.
+- Atalhos 0 a 9 configuráveis pelo botão ⌨, salvos no navegador. Corrigido o rótulo "0" que aparecia na cor errada.
+- Mapa de volta aos tiles do OpenStreetMap, porque os da CARTO passaram a exigir chave de API.
+- Corrigido: um clique com o menu aberto substituía o tratador de mensagens do WebSocket, e a página parava de receber pixels e saldo.
+- Corrigido: `redis` fixado em 7.4.1, porque as versões 8.x derrubam o WebSocket após 5 segundos sem atividade.
+
 ## 24/08/2025 - Correção de alinhamento dos pixels e preenchimento sem falhas
 - **Alinhamento dos pixels:** Corrigido o cálculo de grid no frontend para usar arredondamento tipo Python (bankers rounding), garantindo que os pixels desenhados coincidam exatamente com o grid do backend em todas as latitudes e zooms.
 - **Preenchimento contínuo:** Removido o contorno (stroke) dos retângulos de pixel e ativado o renderizador Canvas do Leaflet, eliminando linhas finas e falhas entre pixels adjacentes.
