@@ -22,7 +22,7 @@ pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==3.12
 pyOpenSSL==26.5.1
-redis==8.2.1
+redis==7.4.1
 service-identity==26.1.0
 setuptools==84.2.1
 sqlparse==0.6.1
