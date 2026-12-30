@@ -7,7 +7,7 @@ runserver:
 	DJANGO_DEBUG=1 python3 manage.py runserver 0.0.0.0:8000
 
 daphne:
-	DJANGO_DEBUG=1 ./start_daphne.sh
+	DJANGO_DEBUG=1 ./start_local_daphne.sh
 
 static:
 	python3 manage.py collectstatic --noinput
