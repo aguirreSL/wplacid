@@ -1,219 +1,130 @@
-Bem-vindo ao projeto **WPlacid.xet**! Este é um sistema colaborativo de pintura de pixels sobre o mapa, inspirado no famoso wplace.live, criado especialmente para a comunidade **Cid Cidoso** (XET).
+# WPlacid.xet
 
-## Sobre a Comunidade
-Este projeto é dedicado à comunidade **Cid Cidoso** (XET), para promover interação, criatividade e diversão entre os membros. Sinta-se livre para contribuir, sugerir melhorias ou simplesmente pintar o mapa!
+Pintura colaborativa de pixels sobre o mapa mundial, em tempo real, inspirada no wplace.live e feita para a comunidade Cid Cidoso (XET).
 
----
-**Feito com carinho para o XET!**
-## O que é?
-WPlacidoso.xet permite que usuários pintem quadrados de 20x20 metros em um grid sobre o mapa mundial, de forma colaborativa e em tempo real. Cada usuário tem um limite de pixels para pintar, que se recarrega ao longo do tempo. O objetivo é criar arte coletiva, marcar território ou simplesmente se divertir com a galera do XET!
+Cada pixel é um quadrado de 20 x 20 metros em um grid sobre o mapa. O usuário começa com 1000 pixels de saldo, gasta um a cada quadrado pintado e recebe +1 a cada 30 segundos, até o limite da conta.
 
-## Resumo Técnico
+## Tecnologias
 
-WPlacidoso.xet é um sistema colaborativo de pintura de pixels sobre o mapa, feito para a comunidade Cid Cidoso (XET). O backend utiliza Django 5.2.5, Channels (WebSocket via Daphne), Redis para grid e saldo em tempo real, e PostgreSQL para persistência dos dados de usuários/admin. O frontend usa Leaflet.js para o mapa interativo. O deploy é feito no Railway, com variáveis de ambiente para segredos, Redis e banco Postgres. 
+- Python 3.11 e Django 5.2
+- Channels e Daphne (ASGI) para o WebSocket
+- Redis para o grid, o saldo de pixels e a comunicação em tempo real
+- PostgreSQL em produção e SQLite no desenvolvimento local, para usuários, sessões e favoritos
+- Leaflet.js no mapa
+- Whitenoise para os arquivos estáticos
+- Railway para o deploy
 
-**Principais tecnologias:**
-- Django 5.2.5
-- Channels/Daphne (ASGI)
-- Redis (grid, saldo, tempo real)
-- PostgreSQL (usuários, admin, sessões)
-- Leaflet.js (mapa)
-- Railway (deploy cloud)
-- Whitenoise (static files)
+## Como rodar localmente
 
-**Principais funcionalidades:**
-- Sistema de coordenadas inteiras Grid organizado com pixels (x,y) ao invés de lat/lng decimais
-- Atalhos de teclado: Tecla c para Cor, Espaço para seleção, ESC para cancelar
-- Saldo dinâmico de pixels com recarga global automática (30s)
-- Sistema de carregamento dinâmico por região/zoom para performance
-- Seleção múltipla de pixels e preview em tempo real
-- Painel admin completo para gestão de usuários
-- WebSocket para comunicação em tempo real
-- Cadastro e login de usuários (Apelido do Xet + Senha)
-- Página de Perfil para editar apelido e senha
-- Limite de pixels por usuário (recarrega automaticamente a cada 30s)
-- Interface vertical compacta: Botão Cor e cores na lateral esquerda, economia de espaço
-- Carregamento dinâmico: Pixels carregados apenas por região visível e zoom
-- Performance otimizada: Não carrega todos os pixels de uma vez
-- Pintura colaborativa em tempo real
-- Seleção e remoção de seleção múltipla de pixels (segure espaço)
-- Preview colorido antes de confirmar
-- Timer global sincronizado entre usuários
-- Visualização do mapa com grid interativo
-- Administração completa de usuários
+É preciso ter Python 3.11 ou mais novo e um Redis em `127.0.0.1:6379`.
 
-## WebSocket Actions Disponíveis
-
-O sistema WebSocket suporta as seguintes ações:
-1. **get_pixels**: Consulta saldo atual do usuário
-2. **load_region**: Carrega pixels de uma região específica do mapa
-3. **get_pixel_info**: Consulta informações de um pixel específico (cor, autor)
-4. **Pintura individual**: Envio de lat/lng/color para pintar pixel
-5. **Pintura múltipla**: Envio de array de pixels para pintura em lote
-
-## Edição e Sincronização de Saldo/Limite de Pixels pelo Admin
-
-O painel de administração permite editar o saldo de pixels e o limite máximo de pixels de qualquer usuário diretamente pela interface `/admin/users/`. Agora, ao editar pelo admin, os valores são sincronizados automaticamente com o Redis, garantindo que o saldo mostrado no mapa e no admin fiquem sempre iguais.
-
-Como funciona:
-- O admin altera o saldo/limite no Django (campo do usuário).
-- O sistema atualiza o Redis com os novos valores, mantendo o frontend (mapa) sincronizado.
-- Se o usuário não existir no banco, a alteração é feita apenas no Redis.
- O admin e os usuários agora ficam persistentes no Postgres.
-
-## Recarga Global de Pixels
-O sistema possui recarga automática global: todos os usuários recebem +1 pixel a cada 30 segundos, respeitando o limite máximo (`max_pixels`) de cada um. O timer é sincronizado globalmente, mostrando o tempo real até a próxima recarga.
-
-## Sistema de Carregamento Dinâmico
-Para otimizar performance com muitos pixels pintados, o sistema implementa carregamento dinâmico:
-- **Carregamento por região**: Pixels são carregados apenas para a área visível do mapa
-- **Zoom inteligente**: Pixels só aparecem do zoom máximo até 10 níveis abaixo
-- **Cache de região**: Evita recarregar a mesma área múltiplas vezes
-- **Performance**: Elimina o problema de carregar milhares de pixels de uma vez
-
-Funcionamento:
-1. Ao conectar, nenhum pixel é carregado automaticamente
-2. Ao navegar/dar zoom, pixels da região são solicitados via WebSocket
-3. Pixels ficam invisíveis com zoom muito distante (11+ níveis do máximo)
-4. Novos pixels pintados aparecem em tempo real normalmente
-
----
-
-## Instalação Local. (Produção testado no Railway)
-
-1. **Clone o repositório:**
 ```bash
 git clone https://github.com/aguirreSL/wplacid.git
 cd wplacid
-```
-
-2. **Crie e ative um ambiente virtual Python:**
-- Mac/Linux:
-```bash
 python3 -m venv .venv
-source .venv/bin/activate
-```
-- Windows:
-```bash
-python -m venv .venv
-.venv/Scripts/activate
-```
-
-3. Crie um `.env.local` (exemplo mínimo)
-
-- macOS / Linux (bash / zsh):
-```bash
-cat > .env.local <<'EOF'
-DJANGO_DEBUG=1
-# DJANGO_SECRET_KEY=your-secret
-# REDIS_URL=redis://127.0.0.1:6379
-EOF
-```
-
-- PowerShell (Windows):
-```powershell
-@'
-DJANGO_DEBUG=1
-# DJANGO_SECRET_KEY=your-secret
-# REDIS_URL=redis://127.0.0.1:6379
-'@ > .env.local
-```
-
-- cmd.exe (Windows antigo, sem PowerShell):
-```cmd
-(
-  echo DJANGO_DEBUG=1
-  echo # DJANGO_SECRET_KEY=your-secret
-  echo # REDIS_URL=redis://127.0.0.1:6379
-) > .env.local
-```
-
-4. **Instale as dependências:**
-```bash
+source .venv/bin/activate        # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-5. **Configure o Redis:**
-	- Instale e inicie o Redis localmente (padrão: `redis://127.0.0.1:6379`)
-```bash
-docker run -d --name redis-local -p 6379:6379 redis:7
-```
-
-6. **Execute as migrações do Django:**
-```bash
-python manage.py migrate
-```
-
-7. **Inicie o servidor Daphne (ASGI):**
-- Inicie Daphne e background workers (Rode o arquivo de comando):
-```bash
-chmod +x ./start_local_daphne.sh
 ./start_local_daphne.sh
 ```
-8) Abra no navegador:
-```
-http://127.0.0.1:8000
-```
 
-Caso não funcione, tente em terminais separados:
-# Terminal 1: Servidor principal
-```bash
-daphne -b 0.0.0.0 -p 8000 core.asgi:application
-```
+Depois abra http://127.0.0.1:8000 e crie uma conta em `/register/`.
 
-# Terminal 2: Recarga de pixels
-python manage.py pixel_recharge
+O script `start_local_daphne.sh` liga o modo debug, aplica as migrações, inicia a recarga de pixels em segundo plano e sobe o Daphne na porta 8000. Se o Redis não responder, ele tenta subir um contêiner `redis:7` pelo Docker. Sem Docker, inicie o Redis antes, por exemplo com `redis-server`.
 
-
-## Acesse o sistema:
-Abra [http://localhost:8000](http://localhost:8000) no navegador.
-
-Importante: o Railway usa `start.sh` para deploy — NÃO altere `start.sh`. 
-Tudo que fizermos para dev local deve ser separado e git-ignorável quando necessário.
-
-Arquivos que devemos manter no repositório (sempre):
-- `start.sh` (usado pelo Railway — NÃO mexer)
-- `core/` e `draw/` (código da aplicação)
-- `requirements.txt`, `manage.py`, `core/asgi.py` (infra)
-- `Makefile` e `start_local_daphne.sh` (conveniência para dev local)
-
-Arquivos opcionais/locais (não devem ser commitados):
-- `.env.local` (variáveis de ambiente locais: `DJANGO_DEBUG=1`, `DJANGO_SECRET_KEY`, `REDIS_URL` etc.). Mantenha sempre no `.gitignore`
-- `logs/` (logs locais).
-
-Por que isso não afeta o Railway deploy
-- `start.sh` continua sendo o script de deploy do Railway — não foi alterado.
-- `.env.local` e `logs/` são git-ignorados e não estarão no repositório remoto.
-- Os scripts locais (`start_local_daphne.sh`, `Makefile`) são utilitários que não mudam o comportamento de `start.sh` e podem ser usados apenas por desenvolvedores.
-
-Se quiser, eu posso adicionar também um pequeno `.env.example` (sem segredos) para facilitar quem clona; quer que eu adicione? 
-
-#### Alternativa rápida (Makefile)
-
-Use the provided Makefile for common tasks (requires `make`):
+Com o modo debug ligado, o banco é um `db.sqlite3` local e nenhuma outra configuração é necessária. Para mudar alguma variável, crie um `.env.local` na raiz, que o script carrega e o git ignora:
 
 ```bash
-# Start local Redis (docker)
-make redis-up
-
-# Run Django development server (with DEBUG)
-make runserver
-
-# Run Daphne (ASGI) for WebSocket testing
-make daphne
+DJANGO_DEBUG=1
+REDIS_URL=redis://127.0.0.1:6379
 ```
 
-### Para Railway:
-O sistema está configurado com o arquivo `start.sh` que roda ambos os processos:
+Para rodar os processos em terminais separados:
+
 ```bash
-./start.sh
+export DJANGO_DEBUG=1
+python manage.py migrate
+daphne -b 0.0.0.0 -p 8000 core.asgi:application   # terminal 1
+python manage.py pixel_recharge                   # terminal 2
 ```
-Ou alternativamente:
+
+O `Makefile` tem atalhos para as mesmas tarefas: `make redis-up`, `make migrate`, `make daphne` e `make runserver`.
+
+## Variáveis de ambiente
+
+| Variável | Uso | Padrão |
+|---|---|---|
+| `DJANGO_DEBUG` | Liga o modo local com SQLite | desligado |
+| `DJANGO_SECRET_KEY` | Chave secreta do Django, obrigatória em produção | chave insegura de desenvolvimento |
+| `REDIS_URL` | Endereço do Redis | `redis://127.0.0.1:6379` |
+| `DATABASE_URL` | Endereço do PostgreSQL, usado com o debug desligado | nenhum |
+
+## Mapa do código
+
+| Caminho | Conteúdo |
+|---|---|
+| `core/` | Configuração do Django, rotas HTTP (`urls.py`) e entrada ASGI (`asgi.py`) |
+| `draw/consumers.py` | WebSocket: pintura, consulta de pixel, carga por região e saldo |
+| `draw/views.py` | Páginas e endpoints HTTP: registro, login, perfil, favoritos, admin e backup |
+| `draw/models.py` | Usuário e pixels favoritos |
+| `draw/templates/draw/index.html` | Frontend do mapa, com todo o JavaScript |
+| `draw/management/commands/` | Comandos `pixel_recharge` e `backup_grid` |
+| `start.sh` | Script de deploy do Railway |
+| `start_local_daphne.sh` | Script de desenvolvimento local |
+
+Os outros scripts Python da raiz são utilitários avulsos. `backup_grid.py` faz backup e restauração do grid, `image_to_grid*.py` e `pixelart_converter.py` convertem uma imagem em pixels no mapa, e os demais (`draw_*_test.py`, `clear_*.py`, `check_redis_pixels.py`, `debug_exact_region.py`, `comprehensive_debug.py`, `test_backend_search.py`) foram usados para depuração.
+
+## WebSocket
+
+O frontend conversa com o servidor em `/ws/draw/`, com mensagens JSON. As coordenadas são inteiros do grid (`x`, `y`), e o formato antigo com `lat` e `lng` continua aceito.
+
+| Mensagem | Efeito |
+|---|---|
+| `{"action": "get_pixels"}` | Devolve o saldo do usuário |
+| `{"action": "load_region", "bounds": {...}}` | Devolve os pixels pintados na região visível |
+| `{"action": "get_pixel_info", "x": 1, "y": 2}` | Devolve cor e autor de um pixel |
+| `{"x": 1, "y": 2, "color": "#ff0000"}` | Pinta um pixel |
+| `{"pixels": [{"x": 1, "y": 2, "color": "#ff0000"}]}` | Pinta vários pixels de uma vez |
+
+A cor `transparent` apaga o pixel e também consome saldo. Cada pixel pintado é enviado a todos os clientes conectados. Os pixels só são carregados para a região visível e a partir de certo nível de zoom, o que evita trazer o grid inteiro.
+
+## Atalhos de teclado
+
+| Tecla | Ação |
+|---|---|
+| C | Abre o menu de cores |
+| 0 a 9 | Seleciona uma cor (0 é o transparente) |
+| Espaço (segurar) | Seleção múltipla de pixels |
+| S | Salva a seleção, com o menu de cores aberto |
+| B | Borracha, que remove pixels da seleção ainda não salva |
+| Esc | Cancela a seleção |
+
+## Administração
+
+Crie um administrador com `python manage.py createsuperuser`. Em ambientes sem terminal interativo, defina `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` e `DJANGO_SUPERUSER_PASSWORD` e rode `python create_superuser.py`.
+
+O admin do Django fica em `/admin/`. A página `/admin/users/` edita o saldo e o limite de pixels de cada usuário e grava os valores no Redis, de forma que o mapa mostre o mesmo saldo. A página `/backup/` gera e baixa um backup do grid.
+
+## Testes
+
 ```bash
-python manage.py pixel_recharge & daphne -b 0.0.0.0 -p 8000 core.asgi:application
+python manage.py test
 ```
 
+Os testes automáticos cobrem só o carregamento da página inicial. O roteiro de teste manual do mapa, dos atalhos e dos favoritos está em [TESTING.md](TESTING.md).
 
+## Como contribuir
 
+1. Abra uma issue descrevendo o problema ou a ideia.
+2. Crie um branch a partir de `main` e faça a alteração.
+3. Rode `python manage.py test` e o roteiro do [TESTING.md](TESTING.md) nas partes que você alterou.
+4. Abra um pull request para `main`.
 
+Não altere o `start.sh`, que é o script usado pelo Railway no deploy. O `.env.local` e a pasta `logs/` são locais e não devem ser commitados. O histórico de mudanças está em [CHANGELOG.md](CHANGELOG.md).
 
+## Deploy
+
+O Railway executa o `start.sh`, que aplica as migrações, coleta os arquivos estáticos, inicia o `pixel_recharge` e sobe o Daphne na porta 8000. O serviço precisa das variáveis `DJANGO_SECRET_KEY`, `REDIS_URL` e `DATABASE_URL`.
+
+## Uso de IA
+
+Parte do código e da documentação deste projeto foi escrita com apoio do Claude, da Anthropic.
