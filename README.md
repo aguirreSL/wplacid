@@ -2,6 +2,8 @@
 
 Pintura colaborativa de pixels sobre o mapa mundial, em tempo real, inspirada no wplace.live e feita para a comunidade Cid Cidoso (XET).
 
+![Mapa do Parque Ibirapuera com pixels pintados](docs/img/mapa.png)
+
 Cada pixel é um quadrado de 20 x 20 metros em um grid sobre o mapa. O usuário começa com 1000 pixels de saldo, gasta um a cada quadrado pintado e recebe +1 a cada 30 segundos, até o limite da conta.
 
 ## Tecnologias
@@ -28,6 +30,8 @@ pip install -r requirements.txt
 ```
 
 Depois abra http://127.0.0.1:8000 e crie uma conta em `/register/`.
+
+![Tela de login](docs/img/login.png)
 
 O script `start_local_daphne.sh` liga o modo debug, aplica as migrações, inicia a recarga de pixels em segundo plano e sobe o Daphne na porta 8000. Se o Redis não responder, ele tenta subir um contêiner `redis:7` pelo Docker. Sem Docker, inicie o Redis antes, por exemplo com `redis-server`.
 
@@ -90,6 +94,8 @@ A cor `transparent` apaga o pixel e também consome saldo. Cada pixel pintado é
 ## Ferramentas de desenho e atalhos
 
 O menu de cores (tecla C) tem uma paleta de 80 cores, o seletor de cor livre e as ferramentas abaixo. Tudo o que as ferramentas desenham entra na seleção pendente e só é gravado ao salvar.
+
+![Menu de cores aberto, com uma elipse na seleção e um retângulo cheio em pré-visualização](docs/img/ferramentas.png)
 
 | Tecla | Ação |
 |---|---|
